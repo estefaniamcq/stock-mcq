@@ -925,7 +925,7 @@ function vRecuento(){
     h+='<div class="u">'+esc(a.t||'Sin clasificar')+'</div><h2 style="margin:2px 0 10px;font-size:20px">'+esc(a.n)+'</h2><div class="facts"><div><b>'+stockCell(a)+' <span class="u">'+esc(String(a.u).toLowerCase())+'</span></b>Existencia esperada según el sistema</div><div><b style="font-size:13.5px;font-weight:500;padding-top:6px">'+esc(a.src)+'</b>Origen del dato</div></div>'+
       '<div class="form"><label>Cantidad contada<input id="rcq" inputmode="decimal" value="'+esc(RC.q)+'" oninput="RC.q=this.value"></label>'+
       '<label>Responsable del recuento<input value="'+esc(RC.por)+'" oninput="RC.por=this.value"></label>'+
-      '<label>Clave de carga<input type="password" autocomplete="off" value="'+esc(RC.pin)+'" oninput="RC.pin=this.value"></label>'+
+      '<label>Clave de supervisores<input type="password" autocomplete="off" value="'+esc(RC.pin)+'" oninput="RC.pin=this.value"></label>'+
       '<label>Observación (opcional)<input value="'+esc(RC.obs)+'" oninput="RC.obs=this.value"></label></div>'+
       '<div class="tools" style="margin-bottom:0"><button class="btn" '+(RC.busy?'disabled':'')+' onclick="enviarRec()">'+(RC.busy?'Registrando…':'Registrar recuento')+'</button><button class="btn sec" onclick="pickRec(null)">Elegir otro artículo</button></div>';
   }
