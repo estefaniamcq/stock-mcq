@@ -291,7 +291,7 @@ function vArticulo(){
   var search='<div class="tools"><input type="search" id="aq" style="min-width:min(520px,100%)" placeholder="Buscar artículo por descripción" aria-label="Buscar artículo" value="'+esc(S.artQ)+'" oninput="setAQ(this.value)"></div>';
   if(!S.art){
     var words=S.artQ.toUpperCase().split(/\s+/).filter(Boolean);
-    var list=A.filter(function(a){var n=a.n.toUpperCase();return a.ev>0&&words.every(function(w){return n.indexOf(w)>=0})}).sort(function(a,b){return b.ev-a.ev}).slice(0,15);
+    var list=words.length?buscarArts(S.artQ,20):A.filter(function(a){return a.ev>0}).sort(function(a,b){return b.ev-a.ev}).slice(0,15);
     return search+'<h2 style="margin-top:8px">'+(words.length?'Resultados de la búsqueda':'Artículos de mayor movimiento')+'</h2>'+
       (list.length?'<div class="pickl">'+list.map(function(a){return '<button onclick="openArt(\''+a.k+'\')"><span>'+esc(a.n)+'</span><span class="u">'+fmt(a.ev)+' entregas en 2026</span></button>'}).join('')+'</div>':'<div class="panel">No se encontraron artículos con entregas registradas para esa descripción.</div>')+
       '<div class="note"><p>Ingrese la descripción de un artículo para consultar su consumo mensual y el detalle de empleados y clientes a los que fue entregado.</p></div>';
@@ -374,13 +374,16 @@ function clientes(){return listas().cli.filter(function(x){return x.toUpperCase(
 function dl(id,arr){return '<datalist id="'+id+'">'+arr.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>'}
 function ahora(){return new Date().toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'})}
 function sinAc(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase()}
-function sugs(){
-  var words=sinAc(PD.aq).split(/\s+/).filter(Boolean);if(!words.length)return [];
-  var L=[];S.data.articulos.forEach(function(x){var n=sinAc(x.n),pts=0;
+// Búsqueda de artículos: sin acentos, primero la coincidencia exacta o de la frase tal como se escribió
+function buscarArts(q,max){
+  var frase=sinAc(q).replace(/\s+/g,' ').trim(),words=frase.split(' ').filter(Boolean);if(!words.length)return [];
+  var L=[];S.data.articulos.forEach(function(x){var n=sinAc(x.n).replace(/\s+/g,' ').trim(),pts=0;
     for(var i=0;i<words.length;i++){var w=words[i],p=n.indexOf(w);if(p<0)return;pts+=p===0?3:(/[^A-Z0-9]/.test(n.charAt(p-1))?2:1)}
+    var f=n.indexOf(frase);if(n===frase)pts+=1000;else if(f===0)pts+=300;else if(f>0)pts+=100;
     L.push({x:x,pts:pts})});
-  L.sort(function(a,b){return b.pts-a.pts||b.x.ev-a.x.ev||a.x.n.localeCompare(b.x.n)});
-  return L.slice(0,8).map(function(o){return o.x})}
+  L.sort(function(a,b){return b.pts-a.pts||b.x.ev-a.x.ev||a.x.n.length-b.x.n.length||a.x.n.localeCompare(b.x.n)});
+  var r=L.slice(0,max||10).map(function(o){return o.x});r.total=L.length;return r}
+function sugs(){return buscarArts(PD.aq,10)}
 function setPQ(v){PD.aq=v;PD.sel=0;S.focusQ='pq';render()}
 function pqKey(e){
   var L=sugs(),n=L.length+1;
@@ -922,9 +925,9 @@ function vRecuento(){
   h+='<h2>Registrar recuento físico</h2><div class="panel">';
   if(!a){
     var words=RC.aq.toUpperCase().split(/\s+/).filter(Boolean);
-    var list=words.length?S.data.articulos.filter(function(x){var n=x.n.toUpperCase();return words.every(function(w){return n.indexOf(w)>=0})}).sort(function(x,y){return y.ev-x.ev}).slice(0,8):[];
+    var list=words.length?buscarArts(RC.aq,12):[];
     h+='<input type="search" id="rq" style="width:min(520px,100%)" placeholder="Buscar el artículo contado" aria-label="Buscar el artículo contado" value="'+esc(RC.aq)+'" oninput="setRQ(this.value)">'+
-      (list.length?'<div class="pickl" style="margin-top:12px">'+list.map(function(x){return '<button onclick="pickRec(\''+x.k+'\')"><span>'+esc(x.n)+'</span><span class="u">Existencia esperada: '+fmt(x.stock,2)+' '+esc(String(x.u).toLowerCase())+'</span></button>'}).join('')+'</div>':(words.length?'<div class="u" style="margin-top:12px">No se encontraron artículos con esa descripción.</div>':''));
+      (list.length?'<div class="pickl" style="margin-top:12px">'+list.map(function(x){return '<button onclick="pickRec(\''+x.k+'\')"><span>'+esc(x.n)+'</span><span class="u">Existencia esperada: '+fmt(x.stock,2)+' '+esc(String(x.u).toLowerCase())+'</span></button>'}).join('')+'</div>'+(list.total>list.length?'<div class="u" style="margin-top:8px">Hay '+(list.total-list.length)+' artículos más que coinciden: siga escribiendo para afinar.</div>':''):(words.length?'<div class="u" style="margin-top:12px">No se encontraron artículos con esa descripción.</div>':''));
   } else {
     h+='<div class="u">'+esc(a.t||'Sin clasificar')+'</div><h2 style="margin:2px 0 10px;font-size:20px">'+esc(a.n)+'</h2><div class="facts"><div><b>'+stockCell(a)+' <span class="u">'+esc(String(a.u).toLowerCase())+'</span></b>Existencia esperada según el sistema</div><div><b style="font-size:13.5px;font-weight:500;padding-top:6px">'+esc(a.src)+'</b>Origen del dato</div></div>'+
       '<div class="form"><label>Cantidad contada<input id="rcq" inputmode="decimal" value="'+esc(RC.q)+'" oninput="RC.q=this.value"></label>'+
