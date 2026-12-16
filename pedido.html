@@ -64,6 +64,7 @@ td.nm a{color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}t
 .form label{display:block;font-size:12.5px;color:var(--text2)}
 .form input,.form select{display:block;width:100%;min-width:0;height:38px;margin-top:4px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:3px;padding:8px 12px}
 .form .wide{grid-column:span 2}@media (max-width:860px){.form{grid-template-columns:1fr 1fr}}
+.volver{display:inline-flex;align-items:center;gap:6px;margin:14px 0 4px;padding:7px 14px;font:inherit;font-size:14px;font-weight:600;background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:3px;cursor:pointer}.volver:hover{border-color:var(--ink)}
 .btn{background:var(--ink);color:var(--surface);border:1px solid var(--ink);border-radius:3px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}.btn[disabled]{opacity:.5;cursor:default}
 .btn.sec{background:none;color:var(--ink);border-color:var(--rule);font-weight:500}
 .alert{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--red);padding:14px 18px;margin:18px 0 0}.alert.ok{border-left-color:#0a8a3a}
@@ -227,7 +228,7 @@ function load(force){
   });
 }
 
-function render(){
+function render0(){
   var d=S.data; if(!d)return;
   if(FORM){document.body.classList.add('formm');document.getElementById('view').innerHTML=solapas()+(FT==='ocp'?vOcp():FT==='mis'?vMis():FT==='aut'?vAut():vForm());var fq=S.focusQ&&document.getElementById(S.focusQ);if(fq){fq.focus();if(/^iq/.test(S.focusQ))fq.select();else fq.setSelectionRange(fq.value.length,fq.value.length)}return}
   var p=String(d.actualizado).split(' ');
@@ -882,6 +883,23 @@ var PVS={ped:1,nuevo:1,sp:1,aut:1,pre:1,ocp:1,hist:1};
 function navId(){return S.tab==='pedidos'?PV:S.tab}
 (function(){var q=new URLSearchParams(location.search);if(FORM||q.get('tab')||q.get('p'))return;try{var n=localStorage.getItem('mcq_nav');if(!n)return;if(PVS[n]){S.tab='pedidos';PV=n}else if(NAV.some(function(g){return g[1].some(function(i){return i[0]===n})}))S.tab=n}catch(e){}})();
 (function(){var w=movil(),t;window.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(function(){if(movil()!==w){w=movil();if(S.data&&!FORM){S.focusQ=false;render()}}},150)})})();
+var HN={cur:null,d:0,busy:false};
+function navSt(){return JSON.stringify({t:S.tab,pv:PV,a:S.art||null,ft:FT,rk:RC.k||null})}
+function render(){
+  var y=window.scrollY||0;render0();if(!S.data)return;var s=navSt();
+  if(HN.cur===null){HN.cur=s;try{history.replaceState({mcq:s,d:0,y:0},'')}catch(e){}}
+  else if(HN.busy)HN.cur=s;
+  else if(s!==HN.cur){try{history.replaceState({mcq:HN.cur,d:HN.d,y:y},'');HN.d++;history.pushState({mcq:s,d:HN.d,y:0},'')}catch(e){}HN.cur=s}
+  var v=document.getElementById('view');if(HN.d>0&&v&&!document.getElementById('volver'))v.insertAdjacentHTML('afterbegin','<button type="button" id="volver" class="volver" onclick="history.back()">← Volver</button>');
+}
+window.addEventListener('popstate',function(e){
+  var st=e.state;if(!st||!st.mcq||!S.data)return;var o;try{o=JSON.parse(st.mcq)}catch(x){return}
+  document.body.classList.remove('nav');
+  if(o.pv!==PV){SP.st=SP.st||{};SP.st[PV]=PD.items;PD.items=SP.st[o.pv]||[];PD.aq='';PD.msg=null;PD.ent=null;PV=o.pv}
+  S.tab=o.t;S.art=o.a;if(o.a)S.artQ='';FT=o.ft;RC.k=o.rk;S.focusQ=false;
+  try{localStorage.setItem('mcq_nav',S.tab==='pedidos'?PV:S.tab)}catch(x){}
+  HN.d=st.d||0;HN.busy=true;render();HN.busy=false;window.scrollTo(0,st.y||0);
+});
 function goNav(id){document.body.classList.remove('nav');try{localStorage.setItem('mcq_nav',id)}catch(e){}if(PVS[id]){S.tab='pedidos';if(PV!==id){setPV(id);return}}else S.tab=id;S.focusQ=false;render();window.scrollTo(0,0)}
 function navBadge(id){
   if(id==='ped'){var g={},v={};peds().forEach(function(p){if(p.est==='Pendiente'){g[p.nro]=1;if(vencido(p))v[p.nro]=1}});var n=Object.keys(g).length,nv=Object.keys(v).length;return (nv?'<i class="bd r" title="Vencidos">'+nv+'</i>':'')+(n-nv?'<i class="bd a" title="En plazo">'+(n-nv)+'</i>':'')}
