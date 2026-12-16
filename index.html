@@ -65,6 +65,7 @@ td.nm a{color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}t
 .form input,.form select{display:block;width:100%;min-width:0;height:38px;margin-top:4px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:3px;padding:8px 12px}
 .form .wide{grid-column:span 2}@media (max-width:860px){.form{grid-template-columns:1fr 1fr}}
 th.srt{cursor:pointer;user-select:none}th.srt:hover{text-decoration:underline}th.srt:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.nlb{background:var(--surface);border:1px solid var(--rule);border-left:4px solid #d9a400;border-radius:3px;padding:12px 14px}.nlo{margin-top:8px}
 .volver{display:inline-flex;align-items:center;gap:6px;margin:14px 0 4px;padding:7px 14px;font:inherit;font-size:14px;font-weight:600;background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:3px;cursor:pointer}.volver:hover{border-color:var(--ink)}
 .btn{background:var(--ink);color:var(--surface);border:1px solid var(--ink);border-radius:3px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}.btn[disabled]{opacity:.5;cursor:default}
 .btn.sec{background:none;color:var(--ink);border-color:var(--rule);font-weight:500}
@@ -443,26 +444,38 @@ function confirmarEntG(){
   if(!L.length)return;if(!a)return pedErr('Indique a quién se entrega el pedido '+nro+'.');
   pedirClave('Entregar el pedido '+nro+' completo ('+L.length+(L.length===1?' artículo':' artículos')+') a '+a,function(){
   pedBusy();
-  var fin=function(j){claveMala(j);PD.busy=false;if(j.data||j.ped)aplicar(j);if(j.error)PD.msg={err:j.error};else{PD.msg={ok:'Pedido '+nro+' entregado completo a '+a+': '+L.length+(L.length===1?' artículo.':' artículos.')+(j.prestamos?' '+j.prestamos+(j.prestamos===1?' artículo quedó':' artículos quedaron')+' como préstamo.':'')+(j.autoriza?' Queda a la espera de la autorización de '+j.autoriza+' porque no tenía trabajo.':'')};PD.entG=null}pick()};
+  var fin=function(j){claveMala(j);PD.busy=false;if(j.data||j.ped)aplicar(j);var F=j.fallas||[],faltan=F.length?' Quedaron pendientes '+F.length+': '+F.map(function(f){return f.n+(f.nl?' (no está en el catálogo)':'')}).join(', ')+'. Entréguelos con «Entregar» en cada fila'+(F.some(function(f){return f.nl})?', donde puede elegir el equivalente o cargarlo como no listado.':'.'):'';if(j.error)PD.msg={err:j.error+(F.length>1?' Use «Entregar» en cada fila.':'')};else if(F.length){PD.msg={err:'Se entregaron '+j.lineas+' de '+L.length+' artículos del pedido '+nro+' a '+a+'.'+faltan};PD.entG=null}else{PD.msg={ok:'Pedido '+nro+' entregado completo a '+a+': '+L.length+(L.length===1?' artículo.':' artículos.')+(j.prestamos?' '+j.prestamos+(j.prestamos===1?' artículo quedó':' artículos quedaron')+' como préstamo.':'')+(j.autoriza?' Queda a la espera de la autorización de '+j.autoriza+' porque no tenía trabajo.':'')};PD.entG=null}pick()};
   if(window.__DATA__){var np=0;L.forEach(function(p){if(PD.epG&&PD.epG[p.id])np++;p.est='Entregado';p.fe=ahora();p.a=a;p.qe=p.q});fin({prestamos:np});return}
   post({accion:'entregatodo',nro:nro,a:a,prest:PD.epG||{}},fin);
   });
 }
 function esHerr(k){var a=k?artByK(k):null;return !!(a&&a.t==='Herramienta')}
 function chkPrest(js,on){return '<label class="chk"><input type="checkbox" '+(on?'checked':'')+' onchange="'+js+'"><span>Es un préstamo: vuelve a pañol</span></label>'}
-function abrirEnt(id){var p=pedById(id);PD.entG=null;PD.ent=id;PD.ep=esHerr(p&&p.k);PD.eq=p?String(p.q):'';PD.ea=(p&&p.ret)||'';PD.em='';PD.msg=null;S.focusQ='pea';render()}
+function abrirEnt(id){var p=pedById(id);PD.entG=null;PD.ent=id;PD.nl=p&&!artByK(p.k)?{q:'',k:null,libre:false}:null;PD.ep=esHerr(p&&p.k);PD.eq=p?String(p.q):'';PD.ea=(p&&p.ret)||'';PD.em='';PD.msg=null;S.focusQ='pea';render()}
+function nlSet(v){PD.nl.q=v;PD.nl.k=null;S.focusQ='nlq';render()}
+function nlPick(k){PD.nl.k=k;PD.nl.libre=false;PD.nl.q='';PD.msg=null;S.focusQ=false;render()}
+function nlLibre(c){PD.nl.libre=c;if(c)PD.nl.k=null;PD.msg=null;S.focusQ=false;render()}
+function nlForm(p){
+  var N=PD.nl,eq=N.k?artByK(N.k):null,h='<div class="wide nlb"><b>«'+esc(p.n)+'» no está en el catálogo de la planilla de insumos.</b> Elija cómo entregarlo:';
+  if(eq)h+='<div class="nlo">Se entrega como <b>'+esc(eq.n)+'</b> <span class="u">Existencia: '+fmt(eq.stock,2)+' '+esc(String(eq.u).toLowerCase())+'</span> <button type="button" class="btn sec mini" onclick="PD.nl.k=null;S.focusQ=\'nlq\';render()">Cambiar</button></div>';
+  else{h+='<div class="nlo"><input type="search" id="nlq" style="width:min(520px,100%)" placeholder="Buscar el artículo equivalente del catálogo" aria-label="Buscar el artículo equivalente del catálogo" autocomplete="off" value="'+esc(N.q)+'" oninput="nlSet(this.value)"></div>';
+    if(N.q.trim().length>=3){var L=buscarArts(N.q,6);h+='<div class="pickl" style="margin-top:8px">'+(L.length?L.map(function(x){return '<button type="button" onclick="nlPick(\''+esc(x.k).replace(/'/g,"\\'")+'\')"><span>'+esc(x.n)+'</span><span class="u">Existencia: '+fmt(x.stock,2)+' '+esc(String(x.u).toLowerCase())+'</span></button>'}).join(''):'<div class="u" style="padding:10px 16px">No hay artículos con ese nombre.</div>')+'</div>'}}
+  h+='<label class="chk" style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:400"><input type="checkbox" style="width:auto" '+(N.libre?'checked':'')+' onchange="nlLibre(this.checked)"> No hay equivalente: entregarlo igual como artículo no listado (queda anotado así en la planilla)</label></div>';
+  return h}
 function confirmarEnt(){
   var p=pedById(PD.ent),q=num(PD.eq),a=PD.ea.trim();
   if(!p||!(q>0)||!a)return pedErr('Indique a quién se entrega y la cantidad.');
   var mot=(PD.em||'').trim();
+  if(PD.nl&&!PD.nl.k&&!PD.nl.libre)return pedErr('«'+p.n+'» no está en el catálogo: elija el artículo equivalente o marque que lo entrega como no listado.');
+  var como=PD.nl&&PD.nl.k?artByK(PD.nl.k):null,libre=!!(PD.nl&&PD.nl.libre);
   if(q>p.q&&!mot)return pedErr('Está entregando más de lo pedido ('+fmt(p.q,2)+'). Indique el motivo: lo tiene que autorizar '+p.por+'.');
   pedirClave('Registrar entrega de '+p.n,function(){
   pedBusy();
-  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);PD.msg={ok:'Entrega registrada: '+fmt(q,2)+' de '+p.n+' a '+a+'. Quedó asentada en la planilla de insumos'+(j.prestamo?' como préstamo':'')+'.'+(j.autoriza?' Queda a la espera de la autorización de '+j.autoriza+'.':'')};PD.ent=null}pick()};
+  var fin=function(j){claveMala(j);PD.busy=false;if(j.error){PD.msg={err:j.error};if(j.noListado){PD.nl={q:'',k:null,libre:false};S.focusQ='nlq'}}else{aplicar(j);PD.nl=null;PD.msg={ok:'Entrega registrada: '+fmt(q,2)+' de '+(como?como.n:p.n)+' a '+a+'. Quedó asentada en la planilla de insumos'+(j.prestamo?' como préstamo':'')+'.'+(j.autoriza?' Queda a la espera de la autorización de '+j.autoriza+'.':'')};PD.ent=null}pick()};
   if(window.__DATA__){var mm=[];if(q>p.q)mm.push('Entregó de más: pidió '+p.q+', se entregaron '+q+'. Motivo: '+mot);if(!p.trab)mm.push('Sin trabajo');var pr=!!PD.ep;
     if(mm.length)S.raw.aut=auts().concat([{row:9000+auts().length,f:hoyISO().split('-').reverse().join('/'),n:p.n,q:q,u:p.u,cli:p.cli,sec:p.sec,trab:p.trab,op:a,est:pr?'Prestamo':'Entregado',nro:p.nro,obs:'',sup:p.por,mot:mm.join(' | '),aut:'',faut:''}]);
     p.est='Entregado';p.fe=ahora();p.a=a;p.qe=q;fin({prestamo:pr,autoriza:mm.length?p.por:''});return}
-  post({accion:'entrega',id:p.id,q:q,a:a,motivo:mot,prestamo:!!PD.ep},fin);
+  post({accion:'entrega',id:p.id,q:q,a:a,motivo:mot,prestamo:!!PD.ep,como:como?como.n:'',libre:libre},fin);
   });
 }
 function anularPed(id){
@@ -693,7 +706,7 @@ function vPedidos(){
       var r='<tr class="'+stPed(p)+(dentro?' det':'')+'">'+(dentro?'<td colspan="5"></td>':'<td>'+prioTag(p)+reqTxt(p)+'</td><td><b>'+nroLink(p.nro)+'</b>'+(p.ocp?'<div class="u">OCP '+esc(p.ocp)+'</div>':'')+'</td><td>'+esc(p.f)+venceTxt(p)+'</td><td>'+corto(p.por)+(p.ret?'<div class="u">Retira: '+corto(p.ret)+'</div>':'')+(p.os?'<div class="u">OS '+esc(p.os)+'</div>':'')+'</td><td style="white-space:normal">'+esc(p.cli)+(p.trab?'<div class="u">'+esc(p.trab)+'</div>':'')+'</td>')+'<td class="nm">'+esc(p.n)+corteTxt(p)+(p.obs&&!dentro?'<div class="u">'+esc(p.obs)+'</div>':'')+'</td><td class="n"><b>'+fmt(p.q,2)+'</b> '+unidad(p.u)+'</td><td class="n">'+(a?stockCell(a)+(falta?'<div class="venc">Insuficiente</div>':''):'—')+'</td>'+
         '<td class="n"><button class="btn mini" '+dis+' onclick="abrirEnt(\''+p.id+'\')">Registrar entrega</button> <button class="btn sec mini" '+dis+' onclick="anularPed(\''+p.id+'\')">Anular</button></td></tr>';
       if(PD.ent===p.id)r+='<tr class="sub"><td colspan="9"><div class="form" style="margin-top:0"><label class="wide">Entregado a<input id="pea" list="dl-per" value="'+esc(PD.ea)+'" oninput="PD.ea=this.value"></label><label>Cantidad entregada<input inputmode="decimal" value="'+esc(PD.eq)+'" oninput="PD.eq=this.value"></label><label class="wide">Motivo, solo si entrega más de lo pedido<input value="'+esc(PD.em||'')+'" placeholder="Lo autoriza después '+esc(p.por)+'" oninput="PD.em=this.value"></label>'+
-        '<div class="wide">'+chkPrest('PD.ep=this.checked',PD.ep)+'</div>'+
+        '<div class="wide">'+chkPrest('PD.ep=this.checked',PD.ep)+'</div>'+(PD.nl?nlForm(p):'')+
         '<div><button class="btn" '+dis+' onclick="confirmarEnt()">'+(PD.busy?'Registrando…':'Confirmar entrega')+'</button> <button class="btn sec" onclick="PD.ent=null;S.focusQ=false;render()">Cancelar</button></div></div></td></tr>';
       return r};
   var cab='<div class="tbl" style="max-height:none"><table><thead><tr><th>Prioridad</th><th>Pedido</th><th>Fecha</th><th>Solicitante</th><th>Cliente y trabajo</th><th>Artículo</th><th class="n">Cantidad</th><th class="n">Existencia</th><th></th></tr></thead><tbody>';
