@@ -756,6 +756,19 @@ function asignarSup(row){
   post({accion:'asignar',row:row,n:a.n,sup:sup},fin);
   });
 }
+function asgN(){var n=auts().filter(function(a){return !a.aut&&!a.sup&&SP.asg[a.row]}).length,b=document.getElementById('asgall');if(b){b.textContent='Asignar todos los elegidos ('+n+')';b.disabled=!n||PD.busy}return n}
+function setAsg(row,v){SP.asg[row]=v;asgN()}
+function asgTodos(v){if(!v)return;auts().forEach(function(a){if(!a.aut&&!a.sup)SP.asg[a.row]=v});S.focusQ=false;render()}
+function asignarTodos(){
+  var L=auts().filter(function(a){return !a.aut&&!a.sup&&SP.asg[a.row]});
+  if(!L.length)return pedErr('Elija el supervisor en las entregas que quiere asignar.');
+  pedirClave('Asignar '+L.length+' entrega'+(L.length>1?'s':'')+' a su supervisor',function(){
+  pedBusy();
+  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);var h=j.hechas!=null?j.hechas:L.length,f=j.fallas||[];PD.msg=f.length?{err:h+' asignada'+(h>1?'s':'')+'. No se pudieron asignar '+f.length+': '+f.slice(0,3).join(' · ')}:{ok:h+' entrega'+(h>1?'s':'')+' asignada'+(h>1?'s':'')+'. Cada supervisor recibe un solo aviso con las suyas.'};SP.asg={}}pick()};
+  if(window.__DATA__){L.forEach(function(a){a.sup=SP.asg[a.row]});fin({});return}
+  post({accion:'asignar',items:L.map(function(a){return {row:a.row,n:a.n,sup:SP.asg[a.row]}})},fin);
+  });
+}
 function vSinPed(){
   var L=listas(),dis=PD.busy?'disabled':'',sup=supervisores(),h='';
   var opt=function(arr,v,ph){return '<option value="">'+ph+'</option>'+arr.map(function(x){return '<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')};
@@ -776,9 +789,9 @@ function vSinPed(){
   var A=auts(),sinSup=A.filter(function(a){return !a.aut&&!a.sup});
   h+='<h2>Cargadas a mano en la planilla, sin supervisor asignado ('+sinSup.length+')</h2>';
   if(!sinSup.length)h+='<div class="panel">No hay entregas sin pedido esperando que se les asigne supervisor.</div>';
-  else h+='<div class="tbl" style="max-height:none"><table><thead><tr><th>Fecha</th><th>Artículo</th><th class="n">Cantidad</th><th>Entregado a</th><th>Cliente y trabajo</th><th>Supervisor que autoriza</th><th></th></tr></thead><tbody>'+
+  else h+='<div class="tools pf" style="align-items:center"><select aria-label="Mismo supervisor para todas" onchange="asgTodos(this.value)">'+opt(sup,'','Poner el mismo supervisor a todas')+'</select><button id="asgall" class="btn" '+((PD.busy||!sinSup.some(function(a){return SP.asg[a.row]}))?'disabled':'')+' onclick="asignarTodos()">Asignar todos los elegidos ('+sinSup.filter(function(a){return SP.asg[a.row]}).length+')</button><span class="u">Elija el supervisor en cada fila y asigne todas juntas con una sola clave.</span></div><div class="tbl" style="max-height:none"><table><thead><tr><th>Fecha</th><th>Artículo</th><th class="n">Cantidad</th><th>Entregado a</th><th>Cliente y trabajo</th><th>Supervisor que autoriza</th><th></th></tr></thead><tbody>'+
     sinSup.map(function(a){return '<tr><td>'+esc(a.f)+'<div class="u">Fila '+a.row+'</div></td><td class="nm">'+esc(a.n)+'</td><td class="n"><b>'+fmt(a.q,2)+'</b> '+unidad(a.u)+'</td><td>'+corto(a.op)+'</td><td style="white-space:normal">'+esc(a.cli)+(a.trab?'<div class="u">'+esc(a.trab)+'</div>':'<div class="u">Sin trabajo</div>')+'</td>'+
-      '<td><select onchange="SP.asg['+a.row+']=this.value">'+opt(sup,SP.asg[a.row]||'','Seleccione')+'</select></td><td class="n"><button class="btn mini" '+dis+' onclick="asignarSup('+a.row+')">Asignar</button></td></tr>'}).join('')+'</tbody></table></div>';
+      '<td><select onchange="setAsg('+a.row+',this.value)">'+opt(sup,SP.asg[a.row]||'','Seleccione')+'</select></td><td class="n"><button class="btn mini" '+dis+' onclick="asignarSup('+a.row+')">Asignar</button></td></tr>'}).join('')+'</tbody></table></div>';
   // seguimiento
   var con=A.filter(function(a){return a.sup||a.aut}),cu={pend:0,ok:0,no:0};con.forEach(function(a){cu[!a.aut?'pend':/^NO RECONOC/i.test(a.aut)?'no':'ok']++});
   var us={};con.forEach(function(a){if(a.sup)us[a.sup]=1});
