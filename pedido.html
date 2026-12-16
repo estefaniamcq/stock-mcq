@@ -263,7 +263,8 @@ function filtros(){
 }
 function pasa(a){
   if(S.tipo!=='Todos'&&a.t!==S.tipo)return false;
-  return !S.q||a.n.toUpperCase().indexOf(S.q.toUpperCase())>=0;
+  if(!S.q)return !a.sm;   // sin movimientos: solo aparecen al buscarlos
+  var n=sinAc(a.n);return sinAc(S.q).split(/\s+/).filter(Boolean).every(function(w){return n.indexOf(w)>=0});
 }
 function stockCell(a){return (a.stock<0?'<span class="neg">'+fmt(a.stock,1)+'</span>':fmt(a.stock,1))}
 function unidad(u){return '<span class="u">'+esc(String(u||'').toLowerCase())+'</span>'}
@@ -960,7 +961,7 @@ function vStock(){
   var body=rows.map(function(a){return '<tr>'+nm(a)+'<td>'+esc(a.t||'Sin clasificar')+'</td><td class="n">'+stockCell(a)+'</td><td>'+unidad(a.u)+'</td><td class="n">'+fmt(a.ytd,1)+'</td><td class="n">'+(a.cover==null?'—':fmt(a.cover,0)+' días')+'</td><td class="n">'+(a.pu==null?'—':money(a.pu))+'</td><td class="u">'+esc(a.src)+'</td></tr>'}).join('');
   return filtros()+'<div class="tbl"><table><thead><tr>'+th('stock','n','Artículo',0,def)+th('stock','t','Clasificación',0,def)+th('stock','stock','Existencia',1,def)+th('stock','u','Unidad',0,def)+th('stock','ytd','Entregado en 2026',1,def)+th('stock','cover','Cobertura estimada',1,def)+th('stock','pu','Precio unitario de referencia',1,def)+th('stock','src','Origen del dato',0,def)+'</tr></thead><tbody>'+body+'</tbody></table></div>'+
     '<div class="note"><p>La existencia se calcula a partir de un saldo inicial de cero al 01/01/2026, más las compras recibidas (estado «Entregado» en OCP), menos las entregas registradas en la planilla de insumos. Las compras en estado «Comprado» se informan como a recibir y no suman a la existencia hasta que figuren como entregadas.</p>'+
-    '<p>Cuando OCP informa un recuento de stock a una fecha determinada, ese valor se adopta como saldo inicial y solo se computan los movimientos posteriores. Una existencia negativa indica entregas sin una compra registrada en OCP.</p></div>';
+    '<p>Cuando OCP informa un recuento de stock a una fecha determinada, ese valor se adopta como saldo inicial y solo se computan los movimientos posteriores. Una existencia negativa indica entregas sin una compra registrada en OCP.</p><p>Los artículos del inventario sin compras ni entregas en 2026 no se listan aquí, pero aparecen al buscarlos por nombre.</p></div>';
 }
 
 function vCosto(){
