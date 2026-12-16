@@ -182,6 +182,8 @@ body.app th,body.app td{padding:9px 10px}body.app .tbl td{white-space:normal}bod
 @media (max-width:900px){body.app .pf .seg{display:none}body.app .tools.pf select,body.app .tools.pf input{flex:1 1 100%;max-width:none}.entg{display:block}.entg label{display:block}.entg .btn{margin-top:10px}}
 .chk{display:flex!important;align-items:center;gap:8px;margin:6px 0 0!important;font-size:14px;color:var(--ink);cursor:pointer;font-weight:400}.chk input{width:18px;height:18px;flex:none;margin:0}
 .entl{grid-column:1/-1;border:1px solid var(--rule);background:var(--surface)}.entr{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:8px 12px;border-bottom:1px solid var(--rule);flex-wrap:wrap}.entr:last-child{border-bottom:0}.entr .chk{margin:0!important}
+input.qty.mini{width:84px;padding:6px 8px;text-align:right}input.qty.ed{border-color:var(--a-bd);background:var(--a-bg)}
+.minb{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:0 0 12px;border-left:6px solid var(--a-bd)}.minb b{align-self:center;flex:1 1 220px}.minb label{margin:0;font-size:13px;color:var(--text2)}.minb label input{display:block;margin-top:4px;min-width:220px;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--rule);border-radius:3px;background:var(--surface);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -956,12 +958,56 @@ function vRotacion(){
     '<div class="note"><p>La rotación se mide por cantidad de entregas, dado que las unidades de medida (metros, litros, unidades) no son comparables entre artículos.</p></div>';
 }
 
+var EX={ex:'',lim:400}, MN={}, MNP={por:'',msg:null,busy:false,cop:false};
+try{MNP.por=localStorage.getItem('mcq_minpor')||''}catch(e){}
+function minSug(a){return a.pm>0?Math.ceil(a.pm):0}
+function minEf(a){if(MN[a.k]!=null&&MN[a.k]!==''){var v=num(MN[a.k]);if(v!==null&&v>=0)return v}return a.mn!=null&&!(MN[a.k]==='')?a.mn:minSug(a)}
+function aComprar(a){var f=minEf(a)-Math.max(a.stock,0)-(a.camino||0);return f>0?Math.ceil(f*100)/100:0}
+function pasaStock(a){
+  if(S.tipo!=='Todos'&&a.t!==S.tipo)return false;
+  if(EX.ex==='neg'&&!(a.stock<0))return false;if(EX.ex==='cero'&&a.stock!==0)return false;if(EX.ex==='pos'&&!(a.stock>0))return false;if(EX.ex==='bajo'&&!(aComprar(a)>0))return false;
+  if(!S.q)return true;var n=sinAc(a.n);return sinAc(S.q).split(/\s+/).filter(Boolean).every(function(w){return n.indexOf(w)>=0})}
+function setMin(k,v){MN[k]=v;var a=S.data.articulos.filter(function(x){return x.k===k})[0];if(a&&String(v).trim()===String(a.mn!=null?a.mn:''))delete MN[k];
+  var c=document.getElementById('buy_'+k.replace(/[^A-Z0-9]/g,'_'));if(a&&c)c.innerHTML=compraCell(a);var b=document.getElementById('minbar');if(b)b.innerHTML=minBar()}
+function compraCell(a){var c=aComprar(a);return c>0?'<b>'+fmt(c,1)+'</b>':'<span class="u">—</span>'}
+function minBar(){var n=Object.keys(MN).length,m=MNP.msg;
+  return (m&&m.err?'<div class="alert" style="margin:0 0 10px">'+esc(m.err)+'</div>':m&&m.ok?'<div class="alert ok" style="margin:0 0 10px"><b>'+esc(m.ok)+'</b></div>':'')+
+    (n?'<div class="panel minb"><b>'+n+(n===1?' mínimo modificado':' mínimos modificados')+' sin guardar</b><label>Responsable<input list="dl-per" value="'+esc(MNP.por)+'" oninput="MNP.por=this.value"></label><button class="btn" '+(MNP.busy?'disabled':'')+' onclick="guardarMin()">'+(MNP.busy?'Guardando…':'Guardar')+'</button><button class="btn sec" onclick="MN={};MNP.msg=null;S.focusQ=false;render()">Descartar</button></div>':'')}
+function guardarMin(){
+  var ks=Object.keys(MN),por=(MNP.por||'').trim();if(!ks.length)return;
+  if(!por){MNP.msg={err:'Indique quién carga el stock mínimo.'};document.getElementById('minbar').innerHTML=minBar();return}
+  var items=[],mal=0;ks.forEach(function(k){var a=S.data.articulos.filter(function(x){return x.k===k})[0],v=String(MN[k]).trim();if(v!==''&&(num(v)===null||num(v)<0)){mal++;return}items.push({k:k,n:a?a.n:k,q:v===''?'':num(v)})});
+  if(mal){MNP.msg={err:'Hay '+mal+(mal===1?' valor que no es un número válido.':' valores que no son números válidos.')};document.getElementById('minbar').innerHTML=minBar();return}
+  try{localStorage.setItem('mcq_minpor',por)}catch(e){}
+  pedirClave('Guardar el stock mínimo de '+items.length+(items.length===1?' artículo':' artículos'),function(){
+    MNP.busy=true;MNP.msg=null;S.focusQ=false;render();
+    var fin=function(j){claveMala(j);MNP.busy=false;if(j.error)MNP.msg={err:j.error};else{MN={};MNP.msg={ok:'Stock mínimo guardado: '+items.length+(items.length===1?' artículo.':' artículos.')};if(j.data||j.ped)aplicar(j)}pick()};
+    if(window.__DATA__){items.forEach(function(i){var a=S.data.articulos.filter(function(x){return x.k===i.k})[0];if(a){if(i.q==='')delete a.mn;else a.mn=i.q}});fin({});return}
+    post({accion:'minimos',por:por,items:items},fin);
+  },'Clave de supervisores');
+}
+function copiarCompra(){
+  var L=S.data.articulos.filter(pasaStock).filter(function(a){return aComprar(a)>0}).sort(function(a,b){return a.n.localeCompare(b.n)});
+  var t='Compra para reponer el stock mínimo ('+L.length+' artículos)\n'+L.map(function(a){return fmt(aComprar(a),1)+' '+String(a.u||'').toLowerCase()+'\t'+a.n}).join('\n'),ok=function(){MNP.cop=true;S.focusQ=false;render();setTimeout(function(){MNP.cop=false},100)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,ok);else{var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy')}catch(e){}x.remove();ok()}}
 function vStock(){
-  var def={key:'n',dir:'asc'}, rows=sorted('stock',S.data.articulos.filter(pasa),def).slice(0,1500);
-  var body=rows.map(function(a){return '<tr>'+nm(a)+'<td>'+esc(a.t||'Sin clasificar')+'</td><td class="n">'+stockCell(a)+'</td><td>'+unidad(a.u)+'</td><td class="n">'+fmt(a.ytd,1)+'</td><td class="n">'+(a.cover==null?'—':fmt(a.cover,0)+' días')+'</td><td class="n">'+(a.pu==null?'—':money(a.pu))+'</td><td class="u">'+esc(a.src)+'</td></tr>'}).join('');
-  return filtros()+'<div class="tbl"><table><thead><tr>'+th('stock','n','Artículo',0,def)+th('stock','t','Clasificación',0,def)+th('stock','stock','Existencia',1,def)+th('stock','u','Unidad',0,def)+th('stock','ytd','Entregado en 2026',1,def)+th('stock','cover','Cobertura estimada',1,def)+th('stock','pu','Precio unitario de referencia',1,def)+th('stock','src','Origen del dato',0,def)+'</tr></thead><tbody>'+body+'</tbody></table></div>'+
-    '<div class="note"><p>La existencia se calcula a partir de un saldo inicial de cero al 01/01/2026, más las compras recibidas (estado «Entregado» en OCP), menos las entregas registradas en la planilla de insumos. Las compras en estado «Comprado» se informan como a recibir y no suman a la existencia hasta que figuren como entregadas.</p>'+
-    '<p>Cuando OCP informa un recuento de stock a una fecha determinada, ese valor se adopta como saldo inicial y solo se computan los movimientos posteriores. Una existencia negativa indica entregas sin una compra registrada en OCP.</p><p>Los artículos del inventario sin compras ni entregas en 2026 no se listan aquí, pero aparecen al buscarlos por nombre.</p></div>';
+  var def={key:'n',dir:'asc'},A=S.data.articulos,T=A.filter(function(a){return S.tipo==='Todos'||a.t===S.tipo});
+  var c={neg:0,cero:0,pos:0,bajo:0};T.forEach(function(a){if(a.stock<0)c.neg++;else if(a.stock===0)c.cero++;else c.pos++;if(aComprar(a)>0)c.bajo++});
+  var all=A.filter(pasaStock);all.forEach(function(a){a._min=minEf(a);a._buy=aComprar(a)});
+  var rows=sorted('stock',all,def),tot=rows.length;rows=rows.slice(0,EX.lim);
+  var seg=function(v,l){return '<button class="'+(EX.ex===v?'on':'')+'" onclick="EX.ex=\''+v+'\';EX.lim=400;S.focusQ=false;render()">'+l+'</button>'};
+  var body=rows.map(function(a){var ed=MN[a.k]!=null,val=ed?MN[a.k]:(a.mn!=null?a.mn:''),sg=minSug(a);
+    return '<tr class="'+(a.stock<0?'st-r':a._buy>0?'st-a':'')+'">'+nm(a)+'<td>'+esc(a.t||'Sin clasificar')+'</td><td class="n">'+stockCell(a)+'</td><td>'+unidad(a.u)+'</td><td class="n">'+(a.pm>0?fmt(a.pm,1):'<span class="u">—</span>')+'</td>'+
+      '<td class="n"><input class="qty mini'+(ed?' ed':'')+'" inputmode="decimal" aria-label="Stock mínimo de '+esc(a.n)+'" placeholder="'+sg+'" value="'+esc(val)+'" oninput="setMin(\''+a.k.replace(/'/g,"\\'")+'\',this.value);this.classList.add(\'ed\')">'+(a.mn==null&&!ed?'<div class="u">promedio</div>':'')+'</td>'+
+      '<td class="n" id="buy_'+a.k.replace(/[^A-Z0-9]/g,'_')+'">'+compraCell(a)+'</td><td class="n">'+fmt(a.ytd,1)+'</td><td class="n">'+(a.pu==null?'—':money(a.pu))+'</td><td class="u">'+esc(a.src)+'</td></tr>'}).join('');
+  return '<div id="minbar">'+minBar()+'</div>'+filtros()+
+    '<div class="tools pf" style="margin-top:0"><div class="seg">'+seg('','Todos ('+T.length+')')+seg('pos','Con existencia ('+c.pos+')')+seg('cero','Sin existencia ('+c.cero+')')+seg('neg','Existencia negativa ('+c.neg+')')+seg('bajo','Por debajo del mínimo ('+c.bajo+')')+'</div>'+
+    '<button class="btn sec mini" onclick="copiarCompra()">'+(MNP.cop?'Lista copiada':'Copiar lista de compra')+'</button></div>'+
+    '<div class="u" style="margin:0 0 8px">'+(tot>rows.length?'Se muestran '+rows.length+' de '+tot+' artículos. ':tot+' artículos. ')+'El stock mínimo sugerido es el promedio mensual de entregas de 2026; escriba otro valor para cambiarlo.</div>'+
+    '<div class="tbl"><table><thead><tr>'+th('stock','n','Artículo',0,def)+th('stock','t','Clasificación',0,def)+th('stock','stock','Existencia',1,def)+th('stock','u','Unidad',0,def)+th('stock','pm','Promedio mensual',1,def)+th('stock','_min','Stock mínimo',1,def)+th('stock','_buy','A comprar',1,def)+th('stock','ytd','Entregado en 2026',1,def)+th('stock','pu','Precio de referencia',1,def)+th('stock','src','Origen del dato',0,def)+'</tr></thead><tbody>'+body+'</tbody></table></div>'+
+    (tot>rows.length?'<div style="margin-top:10px"><button class="btn sec" onclick="EX.lim+=400;S.focusQ=false;render()">Mostrar 400 más</button></div>':'')+
+    '<div class="note"><p><b>A comprar</b> = stock mínimo − existencia − lo que ya está comprado y por recibir. Es la cantidad para volver al mínimo en la compra mensual.</p><p>Si la existencia es negativa (en rojo) se toma como cero para el cálculo, porque indica un faltante de registro y no stock real: conviene contar esos artículos en «Control de existencias».</p><p>El stock mínimo sugerido es el promedio mensual de lo entregado en 2026. Si escribe otro valor y guarda (clave de supervisores), ese pasa a ser el mínimo del artículo; si lo borra, vuelve al promedio.</p>'+
+    '<p>La existencia se calcula a partir de un saldo inicial de cero al 01/01/2026, más las compras recibidas (estado «Entregado» en OCP), menos las entregas registradas. Cuando hay un recuento, ese valor se adopta como saldo y solo se computan los movimientos posteriores. Una existencia negativa indica entregas sin una compra registrada en OCP.</p></div>';
 }
 
 function vCosto(){
