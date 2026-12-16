@@ -403,6 +403,13 @@ function addLibre(){var n=PD.aq.trim();if(!n)return;PD.items.push({k:'',n:n.toUp
 function delItem(i){PD.items.splice(i,1);S.focusQ=false;render()}
 function post(body,fin){body.pin=PD.pin;fetch(DATA_URL+(CLAVE?'?k='+encodeURIComponent(CLAVE):''),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
   .then(function(r){return r.json()}).then(fin).catch(function(e){fin({error:'No fue posible comunicarse con el servicio de datos. '+(e.message||e)})})}
+var RF={t:null,seq:0};
+function refrescarLuego(){if(window.__DATA__)return;clearTimeout(RF.t);var q=++RF.seq;RF.t=setTimeout(function(){
+  fetch(DATA_URL+'?'+(CLAVE?'k='+encodeURIComponent(CLAVE)+'&':'')+'force=1').then(function(r){return r.json()}).then(function(j){
+    if(j.error||q!==RF.seq)return;if(PD.busy){refrescarLuego();return}
+    S.raw=j;S.viejo=false;guardarLocal();var e=document.activeElement,esc2=e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName);
+    if(esc2||document.querySelector('.kov')){S.data=S.raw[S.inc?'e':'c'];S.data.actualizado=S.raw.actualizado}else{S.focusQ=false;pick()}
+  }).catch(function(){})},2500)}
 function aplicar(j){if(j.data)S.raw=j.data;if(j.ped)S.raw.ped=j.ped;guardarLocal()}
 function pedBusy(){PD.busy=true;PD.msg=null;S.focusQ=false;render()}
 function pedErr(t){PD.msg={err:t};S.focusQ=false;render()}
@@ -754,7 +761,7 @@ function asignarSup(row){
   pedBusy();
   var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);PD.msg={ok:'Entrega de '+a.n+' asignada a '+sup+' para que la autorice.'}}pick()};
   if(window.__DATA__){a.sup=sup;fin({});return}
-  post({accion:'asignar',row:row,n:a.n,sup:sup},fin);
+  post({accion:'asignar',rapido:1,row:row,n:a.n,sup:sup},function(j){if(!j.error&&!j.data){a.sup=sup;refrescarLuego()}fin(j)});
   });
 }
 function asgN(){var n=auts().filter(function(a){return !a.aut&&!a.sup&&SP.asg[a.row]}).length,b=document.getElementById('asgall');if(b){b.textContent='Asignar todos los elegidos ('+n+')';b.disabled=!n||PD.busy}return n}
@@ -767,7 +774,7 @@ function asignarTodos(){
   pedBusy();
   var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);var h=j.hechas!=null?j.hechas:L.length,f=j.fallas||[];PD.msg=f.length?{err:h+' asignada'+(h>1?'s':'')+'. No se pudieron asignar '+f.length+': '+f.slice(0,3).join(' · ')}:{ok:h+' entrega'+(h>1?'s':'')+' asignada'+(h>1?'s':'')+'. Cada supervisor recibe un solo aviso con las suyas.'};SP.asg={}}pick()};
   if(window.__DATA__){L.forEach(function(a){a.sup=SP.asg[a.row]});fin({});return}
-  post({accion:'asignar',items:L.map(function(a){return {row:a.row,n:a.n,sup:SP.asg[a.row]}})},fin);
+  post({accion:'asignar',rapido:1,items:L.map(function(a){return {row:a.row,n:a.n,sup:SP.asg[a.row]}})},function(j){if(!j.error&&!j.data){var bad={};(j.fallas||[]).forEach(function(t){var m=/^Fila (\d+)/.exec(t);if(m)bad[m[1]]=1});L.forEach(function(a){if(!bad[a.row])a.sup=SP.asg[a.row]});refrescarLuego()}fin(j)});
   });
 }
 function vSinPed(){
@@ -817,8 +824,9 @@ function autResolver(row,ok){
   pedirClave((ok?'Autorizar':'No reconocer')+' la entrega de '+a.n,function(){
   pedBusy();
   var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);PD.msg={ok:ok?'Entrega de '+a.n+' autorizada.':'Entrega de '+a.n+' marcada como no reconocida. Pañol lo ve en su pantalla.'};AU.no=null;AU.nota='';delete AU.trab[row]}pick()};
-  if(window.__DATA__){a.aut=ok?MIS:'NO RECONOCIDA: '+MIS+' — '+nota;a.faut=ahora();if(ok){a.trab=trab;if(/SIN/i.test(a.est))a.est='Entregado'}fin({});return}
-  post({accion:'autorizar',row:row,n:a.n,por:MIS,trab:trab,ok:ok,nota:nota},fin);
+  var loc=function(){a.aut=ok?MIS:'NO RECONOCIDA: '+MIS+' — '+nota;a.faut=ahora();if(ok){a.trab=trab;if(/SIN/i.test(a.est))a.est='Entregado'}};
+  if(window.__DATA__){loc();fin({});return}
+  post({accion:'autorizar',rapido:1,row:row,n:a.n,por:MIS,trab:trab,ok:ok,nota:nota},function(j){if(!j.error&&!j.data){loc();refrescarLuego()}fin(j)});
   },'Clave de supervisores');
 }
 function vAut(){
