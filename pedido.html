@@ -484,8 +484,8 @@ function anularPedG(nro){
   pedBusy();
   var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);PD.entG=null;PD.msg={ok:'Pedido '+nro+' anulado: '+L.length+(L.length===1?' artículo.':' artículos.')}}pick()};
   if(window.__DATA__){L.forEach(function(p){p.est='Anulado';p.fe=ahora()});fin({});return}
-  post({accion:'anular',nro:nro},fin);
-  });
+  post({accion:'anular',nro:nro,por:MIS},fin);
+  },'Clave de supervisores');
 }
 function anularPed(id){
   var p=pedById(id);if(!p)return;
@@ -493,8 +493,8 @@ function anularPed(id){
   pedBusy();
   var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);PD.msg={ok:'Línea anulada: '+p.n+' del pedido '+p.nro+'.'}}pick()};
   if(window.__DATA__){p.est='Anulado';p.fe=ahora();fin({});return}
-  post({accion:'anular',id:id},fin);
-  });
+  post({accion:'anular',id:id,por:MIS},fin);
+  },'Clave de supervisores');
 }
 function sinOcp(){return peds().filter(function(p){return p.est!=='Anulado'&&!p.ocp})}
 function setFT(t){FT=t;PD.msg=null;S.focusQ=false;render();window.scrollTo(0,0)}
@@ -609,12 +609,12 @@ function vMis(){
     h+='<div class="panel mp '+(g.pen?(vencido(p)?'st-r':'st-a'):g.ent?'st-g':'')+'" style="margin-top:10px"><div class="mph" onclick="MF.open[\''+nro+'\']=!MF.open[\''+nro+'\'];S.focusQ=false;render()"><div><h2 style="margin:0 0 4px;font-size:17px">Pedido '+esc(nro)+' '+prioTag(p)+'</h2>'+
       '<div class="u">'+[p.f?'Cargado el '+p.f:'',p.cli,p.trab].filter(Boolean).map(esc).join(' · ')+'</div>'+(g.pen?venceTxt(p):'')+
       '<div style="margin-top:4px"><b>'+g.est+'</b> <span class="u">· '+L.length+(L.length===1?' artículo':' artículos')+(cor?' · '+cor+' con corte':'')+(p.ocp?' · OCP '+esc(p.ocp):'')+'</span></div><div style="margin-top:3px">'+(p.os?'<span class="u">Orden de servicio: <b style="color:var(--ink)">'+esc(p.os)+'</b></span>':'<span class="pill a">Sin orden de servicio</span>')+'</div></div><span class="btn sec mini">'+(ab?'Plegar ▲':'Desglosar ▼')+'</span></div>';
-    if(ab)h+=reqTxt(p)+'<div style="margin-top:8px">'+L.map(function(x){return '<div class="it"><div class="nn">'+esc(x.n)+corteTxt(x)+'<div class="u">'+(x.est==='Entregado'?'Entregado a '+esc(x.a)+' el '+esc(x.fe):x.est==='Anulado'?'Anulado':'Pendiente de entrega')+'</div></div><div><b>'+fmt(x.qe||x.q,2)+'</b> '+unidad(x.u)+'</div></div>'}).join('')+'</div>'+
+    if(ab)h+=reqTxt(p)+'<div style="margin-top:8px">'+L.map(function(x){return '<div class="it"><div class="nn">'+esc(x.n)+corteTxt(x)+'<div class="u">'+(x.est==='Entregado'?'Entregado a '+esc(x.a)+' el '+esc(x.fe):x.est==='Anulado'?'Anulado':'Pendiente de entrega')+'</div></div><div style="text-align:right"><b>'+fmt(x.qe||x.q,2)+'</b> '+unidad(x.u)+(x.est==='Pendiente'&&g.pen>1?'<div><button class="btn sec mini" style="margin-top:4px" '+(PD.busy?'disabled':'')+' onclick="anularPed(\''+x.id+'\')">Anular</button></div>':'')+'</div></div>'}).join('')+'</div>'+
       (p.obs?'<div class="u" style="margin-top:8px">Observación: '+esc(p.obs)+'</div>':'')+
       '<label>N° de orden de servicio'+(p.os?'':' (se puede cargar después)')+'<input id="os'+nro+'" inputmode="numeric" placeholder="Ej.: 4216" value="'+esc(OSN[nro]!=null?OSN[nro]:p.os||'')+'" oninput="OSN[\''+nro+'\']=this.value"></label><button class="btn sec" style="margin-top:8px" '+(PD.busy?'disabled':'')+' onclick="guardarOs(\''+nro+'\')">'+(PD.busy?'Guardando…':p.os?'Cambiar la orden de servicio':'Guardar la orden de servicio')+'</button>'+
       '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn sec" onclick="cargarPed(\''+nro+'\',false)">Copiar en un pedido nuevo</button>'+
-      (pedEditable(L)?'<button class="btn" onclick="cargarPed(\''+nro+'\',true)">Modificar</button>':'')+'</div>'+
-      (pedEditable(L)?'':'<div class="u" style="margin-top:8px">Ya no se puede modificar porque tiene entregas, anulaciones u OCP generada. Si hay un error, avise a pañol.</div>');
+      (pedEditable(L)?'<button class="btn" onclick="cargarPed(\''+nro+'\',true)">Modificar</button>':'')+(g.pen?'<button class="btn sec" '+(PD.busy?'disabled':'')+' onclick="anularPedG(\''+nro+'\')">Anular '+(g.pen===L.length?'el pedido':'lo pendiente ('+g.pen+')')+'</button>':'')+'</div>'+
+      (pedEditable(L)?'':'<div class="u" style="margin-top:8px">Ya no se puede modificar porque tiene entregas, anulaciones u OCP generada. Lo que sigue pendiente se puede anular desde acá.</div>');
     h+='</div>'});
   return h;
 }
@@ -713,7 +713,7 @@ function vPedidos(){
     (hayF?'<button class="btn sec mini" onclick="PF.prio=PF.sup=PF.cli=PF.q=PF.venc=\'\';S.focusQ=false;render()">Quitar filtros</button>':'')+'</div>';
   var filaArt=function(p,dentro){var a=p.k?artByK(p.k):null,falta=a&&a.stock<p.q;
       var r='<tr class="'+stPed(p)+(dentro?' det':'')+'">'+(dentro?'<td colspan="5"></td>':'<td>'+prioTag(p)+reqTxt(p)+'</td><td><b>'+nroLink(p.nro)+'</b>'+(p.ocp?'<div class="u">OCP '+esc(p.ocp)+'</div>':'')+'</td><td>'+esc(p.f)+venceTxt(p)+'</td><td>'+corto(p.por)+(p.ret?'<div class="u">Retira: '+corto(p.ret)+'</div>':'')+(p.os?'<div class="u">OS '+esc(p.os)+'</div>':'')+'</td><td style="white-space:normal">'+esc(p.cli)+(p.trab?'<div class="u">'+esc(p.trab)+'</div>':'')+'</td>')+'<td class="nm">'+esc(p.n)+corteTxt(p)+(p.obs&&!dentro?'<div class="u">'+esc(p.obs)+'</div>':'')+'</td><td class="n"><b>'+fmt(p.q,2)+'</b> '+unidad(p.u)+'</td><td class="n">'+(a?stockCell(a)+(falta?'<div class="venc">Insuficiente</div>':''):'—')+'</td>'+
-        '<td class="n"><button class="btn mini" '+dis+' onclick="abrirEnt(\''+p.id+'\')">Registrar entrega</button> <button class="btn sec mini" '+dis+' onclick="anularPed(\''+p.id+'\')">Anular</button></td></tr>';
+        '<td class="n"><button class="btn mini" '+dis+' onclick="abrirEnt(\''+p.id+'\')">Registrar entrega</button></td></tr>';
       if(PD.ent===p.id)r+='<tr class="sub"><td colspan="9"><div class="form" style="margin-top:0"><label class="wide">Entregado a<input id="pea" list="dl-per" value="'+esc(PD.ea)+'" oninput="PD.ea=this.value"></label><label>Cantidad entregada<input inputmode="decimal" value="'+esc(PD.eq)+'" oninput="PD.eq=this.value"></label><label class="wide">Motivo, solo si entrega más de lo pedido<input value="'+esc(PD.em||'')+'" placeholder="Lo autoriza después '+esc(p.por)+'" oninput="PD.em=this.value"></label>'+
         '<div class="wide">'+chkPrest('PD.ep=this.checked',PD.ep)+'</div>'+(PD.nl?nlForm(p):'')+
         '<div><button class="btn" '+dis+' onclick="confirmarEnt()">'+(PD.busy?'Registrando…':'Confirmar entrega')+'</button> <button class="btn sec" onclick="PD.ent=null;S.focusQ=false;render()">Cancelar</button></div></div></td></tr>';
@@ -730,14 +730,14 @@ function vPedidos(){
       if(ab)c+='<div style="margin-top:10px">'+L.map(function(x){var a=x.k?artByK(x.k):null,falta=a&&a.stock<x.q;
         var r='<div class="it" style="flex-wrap:wrap"><div class="nn">'+esc(x.n)+corteTxt(x)+'<div class="u">Existencia: '+(a?fmt(a.stock,1):'—')+(falta?' <span class="venc">Insuficiente</span>':'')+'</div></div><div><b>'+fmt(x.q,2)+'</b> '+unidad(x.u)+'</div>';
         if(PD.ent===x.id)r+='<div style="flex:1 0 100%"><label>Entregado a<input id="pea" list="dl-per" value="'+esc(PD.ea)+'" oninput="PD.ea=this.value"></label><label>Cantidad entregada<input inputmode="decimal" value="'+esc(PD.eq)+'" oninput="PD.eq=this.value"></label><label>Motivo, solo si entrega más de lo pedido<input value="'+esc(PD.em||'')+'" oninput="PD.em=this.value"></label>'+chkPrest('PD.ep=this.checked',PD.ep)+'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" '+dis+' onclick="confirmarEnt()">'+(PD.busy?'Registrando…':'Confirmar entrega')+'</button><button class="btn sec" onclick="PD.ent=null;S.focusQ=false;render()">Cancelar</button></div></div>';
-        else r+='<div style="flex:1 0 100%;display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1" '+dis+' onclick="abrirEnt(\''+x.id+'\')">Registrar entrega</button><button class="btn sec" '+dis+' onclick="anularPed(\''+x.id+'\')">Anular</button></div>';
+        else r+='<div style="flex:1 0 100%;display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1" '+dis+' onclick="abrirEnt(\''+x.id+'\')">Registrar entrega</button></div>';
         return r+'</div>'}).join('')+'</div>';
       return c+'</div>'}).join('')}
   else if(PF.modo==='art')h+=cab+P.map(function(p){return filaArt(p,false)}).join('')+'</tbody></table></div>';
   else{var G=[],ix={};P.forEach(function(p){if(ix[p.nro]==null){ix[p.nro]=G.length;G.push([])}G[ix[p.nro]].push(p)});
     h+='<div class="u" style="margin:0 0 8px"><a href="#" onclick="G_abrir(true);return false" style="color:inherit">Desplegar todos</a> · <a href="#" onclick="G_abrir(false);return false" style="color:inherit">Plegar todos</a></div>'+cab+G.map(function(L){var p=L[0],ab=!!PF.open[p.nro]||L.some(function(x){return PD.ent===x.id}),falt=L.filter(function(x){var a=x.k?artByK(x.k):null;return a&&a.stock<x.q}).length,cor=L.filter(function(x){return x.corte}).length;
       var r='<tr class="grp '+stPed(p)+(ab?' ab':'')+'" onclick="PF.open[\''+p.nro+'\']=!PF.open[\''+p.nro+'\'];S.focusQ=false;render()"><td>'+prioTag(p)+reqTxt(p)+'</td><td><b>'+esc(p.nro)+'</b>'+(p.ocp?'<div class="u">OCP '+esc(p.ocp)+'</div>':'')+'</td><td>'+esc(p.f)+venceTxt(p)+'</td><td>'+corto(p.por)+(p.ret?'<div class="u">Retira: '+corto(p.ret)+'</div>':'')+(p.os?'<div class="u">OS '+esc(p.os)+'</div>':'')+'</td><td style="white-space:normal">'+esc(p.cli)+(p.trab?'<div class="u">'+esc(p.trab)+'</div>':'')+'</td>'+
-        '<td class="nm"><b>'+L.length+(L.length===1?' artículo pendiente':' artículos pendientes')+'</b>'+(cor?'<div class="cortel">'+cor+' con corte o medida</div>':'')+(p.obs?'<div class="u">'+esc(p.obs)+'</div>':'')+'</td><td class="n"></td><td class="n" style="white-space:normal">'+(falt?'<span class="u">'+falt+' sin existencia</span>':'')+'</td><td class="n"><button class="btn mini" '+dis+' onclick="event.stopPropagation();abrirEntG(\''+p.nro+'\')">Entregar todo</button> <button class="btn sec mini" '+dis+' onclick="event.stopPropagation();anularPedG(\''+p.nro+'\')">Anular pedido</button> <span class="btn sec mini">'+(ab?'Plegar ▲':'Desglosar ▼')+'</span></td></tr>';
+        '<td class="nm"><b>'+L.length+(L.length===1?' artículo pendiente':' artículos pendientes')+'</b>'+(cor?'<div class="cortel">'+cor+' con corte o medida</div>':'')+(p.obs?'<div class="u">'+esc(p.obs)+'</div>':'')+'</td><td class="n"></td><td class="n" style="white-space:normal">'+(falt?'<span class="u">'+falt+' sin existencia</span>':'')+'</td><td class="n"><button class="btn mini" '+dis+' onclick="event.stopPropagation();abrirEntG(\''+p.nro+'\')">Entregar todo</button> <span class="btn sec mini">'+(ab?'Plegar ▲':'Desglosar ▼')+'</span></td></tr>';
       if(PD.entG===p.nro)r+='<tr class="sub"><td colspan="9">'+entGForm(p.nro,pedGrupo(p.nro).filter(function(x){return x.est==='Pendiente'}).length)+'</td></tr>';
       if(ab)r+=L.map(function(x){return filaArt(x,true)}).join('');
       return r}).join('')+'</tbody></table></div>'}
