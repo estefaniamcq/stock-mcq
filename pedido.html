@@ -478,6 +478,15 @@ function confirmarEnt(){
   post({accion:'entrega',id:p.id,q:q,a:a,motivo:mot,prestamo:!!PD.ep,como:como?como.n:'',libre:libre},fin);
   });
 }
+function anularPedG(nro){
+  var L=pedGrupo(nro).filter(function(x){return x.est==='Pendiente'});if(!L.length)return;
+  pedirClave('Anular el pedido '+nro+' completo ('+L.length+(L.length===1?' artículo pendiente':' artículos pendientes')+')',function(){
+  pedBusy();
+  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);PD.entG=null;PD.msg={ok:'Pedido '+nro+' anulado: '+L.length+(L.length===1?' artículo.':' artículos.')}}pick()};
+  if(window.__DATA__){L.forEach(function(p){p.est='Anulado';p.fe=ahora()});fin({});return}
+  post({accion:'anular',nro:nro},fin);
+  });
+}
 function anularPed(id){
   var p=pedById(id);if(!p)return;
   pedirClave('Anular '+p.n+' del pedido '+p.nro,function(){
@@ -728,7 +737,7 @@ function vPedidos(){
   else{var G=[],ix={};P.forEach(function(p){if(ix[p.nro]==null){ix[p.nro]=G.length;G.push([])}G[ix[p.nro]].push(p)});
     h+='<div class="u" style="margin:0 0 8px"><a href="#" onclick="G_abrir(true);return false" style="color:inherit">Desplegar todos</a> · <a href="#" onclick="G_abrir(false);return false" style="color:inherit">Plegar todos</a></div>'+cab+G.map(function(L){var p=L[0],ab=!!PF.open[p.nro]||L.some(function(x){return PD.ent===x.id}),falt=L.filter(function(x){var a=x.k?artByK(x.k):null;return a&&a.stock<x.q}).length,cor=L.filter(function(x){return x.corte}).length;
       var r='<tr class="grp '+stPed(p)+(ab?' ab':'')+'" onclick="PF.open[\''+p.nro+'\']=!PF.open[\''+p.nro+'\'];S.focusQ=false;render()"><td>'+prioTag(p)+reqTxt(p)+'</td><td><b>'+esc(p.nro)+'</b>'+(p.ocp?'<div class="u">OCP '+esc(p.ocp)+'</div>':'')+'</td><td>'+esc(p.f)+venceTxt(p)+'</td><td>'+corto(p.por)+(p.ret?'<div class="u">Retira: '+corto(p.ret)+'</div>':'')+(p.os?'<div class="u">OS '+esc(p.os)+'</div>':'')+'</td><td style="white-space:normal">'+esc(p.cli)+(p.trab?'<div class="u">'+esc(p.trab)+'</div>':'')+'</td>'+
-        '<td class="nm"><b>'+L.length+(L.length===1?' artículo pendiente':' artículos pendientes')+'</b>'+(cor?'<div class="cortel">'+cor+' con corte o medida</div>':'')+(p.obs?'<div class="u">'+esc(p.obs)+'</div>':'')+'</td><td class="n"></td><td class="n" style="white-space:normal">'+(falt?'<span class="u">'+falt+' sin existencia</span>':'')+'</td><td class="n"><button class="btn mini" '+dis+' onclick="event.stopPropagation();abrirEntG(\''+p.nro+'\')">Entregar todo</button> <span class="btn sec mini">'+(ab?'Plegar ▲':'Desglosar ▼')+'</span></td></tr>';
+        '<td class="nm"><b>'+L.length+(L.length===1?' artículo pendiente':' artículos pendientes')+'</b>'+(cor?'<div class="cortel">'+cor+' con corte o medida</div>':'')+(p.obs?'<div class="u">'+esc(p.obs)+'</div>':'')+'</td><td class="n"></td><td class="n" style="white-space:normal">'+(falt?'<span class="u">'+falt+' sin existencia</span>':'')+'</td><td class="n"><button class="btn mini" '+dis+' onclick="event.stopPropagation();abrirEntG(\''+p.nro+'\')">Entregar todo</button> <button class="btn sec mini" '+dis+' onclick="event.stopPropagation();anularPedG(\''+p.nro+'\')">Anular pedido</button> <span class="btn sec mini">'+(ab?'Plegar ▲':'Desglosar ▼')+'</span></td></tr>';
       if(PD.entG===p.nro)r+='<tr class="sub"><td colspan="9">'+entGForm(p.nro,pedGrupo(p.nro).filter(function(x){return x.est==='Pendiente'}).length)+'</td></tr>';
       if(ab)r+=L.map(function(x){return filaArt(x,true)}).join('');
       return r}).join('')+'</tbody></table></div>'}
