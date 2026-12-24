@@ -244,7 +244,7 @@ function render0(){
     kpi(urg,'Artículos con reposición urgente','lead')+kpi(otras,'Artículos con prioridad alta o media')+
     kpi(money(mesCons),'Costo de consumibles entregados en el mes en curso')+kpi(fmt(mov),'Entregas registradas en 2026')+kpi(sp,'Artículos sin precio de referencia en OCP');
   document.body.classList.add('app');sideNav();
-  document.getElementById('view').innerHTML={comprar:vComprar,pedidos:vPedidos,articulo:vArticulo,recuento:vRecuento,rotacion:vRotacion,stock:vStock,costo:vCosto,datos:vDatos}[S.tab]();
+  document.getElementById('view').innerHTML={comprar:vComprar,pedidos:vPedidos,articulo:vArticulo,recuento:vRecuento,rotacion:vRotacion,stock:vStock,costo:vCosto,datos:vDatos,os:vOs}[S.tab]();
   var q=S.focusQ&&document.getElementById(S.focusQ); if(q){q.focus();if(/^iq/.test(S.focusQ))q.select();else q.setSelectionRange(q.value.length,q.value.length)}
 }
 function kpi(v,l,c){return '<div class="'+(c||'')+'"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>'}
@@ -921,6 +921,7 @@ function vPrest(){
 var NAV=[['Pañol',[['ped','Pedidos pendientes'],['nuevo','Cargar un pedido'],['sp','Entrega sin pedido'],['aut','Autorizaciones'],['pre','Préstamos activos'],['ocp','OCP por generar'],['hist','Entregas realizadas']]],
   ['Compras',[['comprar','Reposición prioritaria']]],
   ['Stock',[['stock','Existencias'],['articulo','Consulta por artículo'],['recuento','Control de existencias'],['rotacion','Rotación de artículos']]],
+  ['Administración',[['os','Órdenes de servicio y Paljet']]],
   ['Costos',[['costo','Costos por cliente']]],
   ['Ayuda',[['datos','Metodología y calidad de datos']]]];
 var PVS={ped:1,nuevo:1,sp:1,aut:1,pre:1,ocp:1,hist:1};
@@ -974,8 +975,9 @@ window.addEventListener('popstate',function(e){
   try{localStorage.setItem('mcq_nav',S.tab==='pedidos'?PV:S.tab)}catch(x){}
   HN.d=st.d||0;HN.busy=true;render();HN.busy=false;window.scrollTo(0,st.y||0);
 });
-function goNav(id){document.body.classList.remove('nav');try{localStorage.setItem('mcq_nav',id)}catch(e){}if(PVS[id]){S.tab='pedidos';if(PV!==id){setPV(id);return}}else S.tab=id;S.focusQ=false;render();window.scrollTo(0,0)}
+function goNav(id){document.body.classList.remove('nav');try{localStorage.setItem('mcq_nav',id)}catch(e){}if(PVS[id]){S.tab='pedidos';if(PV!==id){setPV(id);return}}else{S.tab=id;PD.msg=null}S.focusQ=false;render();window.scrollTo(0,0)}
 function navBadge(id){
+  if(id==='os'){var R=osGrupos(),s0=R.filter(function(g){return !g.os}).length,f0=R.filter(function(g){return g.os&&g.pj==='falta'}).length;return (s0?'<i class="bd a" title="Sin orden de servicio">'+s0+'</i>':'')+(f0?'<i class="bd r" title="Falta cargar a Paljet">'+f0+'</i>':'')}
   if(id==='ped'){var g={},v={};peds().forEach(function(p){if(p.est==='Pendiente'){g[p.nro]=1;if(vencido(p))v[p.nro]=1}});var n=Object.keys(g).length,nv=Object.keys(v).length;return (nv?'<i class="bd r" title="Vencidos">'+nv+'</i>':'')+(n-nv?'<i class="bd a" title="En plazo">'+(n-nv)+'</i>':'')}
   if(id==='aut'){var A=auts().filter(function(a){return !a.aut}),no=auts().filter(function(a){return /^NO RECONOC/i.test(a.aut||'')}).length;return (no?'<i class="bd r" title="No reconocidas">'+no+'</i>':'')+(A.length?'<i class="bd a" title="Esperando">'+A.length+'</i>':'')}
   if(id==='pre'){var P=prests(),v2=P.filter(function(a){var d=diasDesde(a.f);return d!=null&&d>30}).length;return (v2?'<i class="bd r" title="Más de 30 días">'+v2+'</i>':'')+(P.length-v2?'<i class="bd a">'+(P.length-v2)+'</i>':'')}
@@ -1102,6 +1104,55 @@ function vStock(){
     '<p>La existencia se calcula a partir de un saldo inicial de cero al 01/01/2026, más las compras recibidas (estado «Entregado» en OCP), menos las entregas registradas. Cuando hay un recuento, ese valor se adopta como saldo y solo se computan los movimientos posteriores. Una existencia negativa indica entregas sin una compra registrada en OCP.</p></div>';
 }
 
+var OF={f:'',sup:'',cli:'',q:'',open:{}};
+function pjMap(){return (S.raw&&S.raw.pj)||{}}
+function osGrupos(){var M={},o=[],P=pjMap();peds().forEach(function(p){var g=M[p.nro];if(!g){g=M[p.nro]={nro:p.nro,p:p,L:[]};o.push(g)}g.L.push(p)});
+  o.forEach(function(g){var L=g.L;g.os=String(g.p.os||'').trim();g.ent=L.filter(function(x){return x.est==='Entregado'}).length;g.anu=L.filter(function(x){return x.est==='Anulado'}).length;g.pen=L.length-g.ent-g.anu;
+    var x=P[g.nro]||[0,0];g.e=x[0];g.pas=x[1];g.pj=!g.e?'nada':g.pas>=g.e?'ok':'falta'});
+  return o.filter(function(g){return g.anu<g.L.length}).sort(function(a,b){return a.nro<b.nro?1:-1})}
+function setOF(k,v){OF[k]=v;S.focusQ=k==='q'?'ofq':false;render()}
+function marcarPaljet(nro,ok){
+  var g=osGrupos().filter(function(x){return x.nro===nro})[0];if(!g)return;
+  if(ok&&!g.os)return pedErr('Primero cargue el número de orden de servicio del pedido '+nro+'.');
+  pedirClave((ok?'Marcar como cargado a Paljet el':'Quitar la marca de Paljet del')+' pedido '+nro+' ('+g.e+(g.e===1?' entrega':' entregas')+')',function(){
+  pedBusy();
+  var loc=function(){S.raw.pj=S.raw.pj||{};S.raw.pj[nro]=[g.e,ok?g.e:0]};
+  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);PD.msg={ok:ok?'Pedido '+nro+' marcado como cargado a Paljet: se tildó «Pasado a orden» en '+g.e+(g.e===1?' entrega':' entregas')+' de la planilla de insumos.':'Pedido '+nro+': se quitó el tilde «Pasado a orden» de sus entregas.'}}pick()};
+  if(window.__DATA__){loc();fin({});return}
+  post({accion:'paljet',rapido:1,nro:nro,ok:ok},function(j){if(!j.error&&!j.data){loc();refrescarLuego()}fin(j)});
+  },'Clave de supervisores');
+}
+function vOs(){
+  var G=osGrupos(),mm=PD.msg,dis=PD.busy?'disabled':'',h='<h2>Órdenes de servicio y Paljet</h2>'+(mm&&mm.err?'<div class="alert" style="margin:0 0 14px">'+esc(mm.err)+'</div>':mm&&mm.ok?'<div class="alert ok" style="margin:0 0 14px"><b>'+esc(mm.ok)+'</b></div>':'');
+  if(!G.length)return h+'<div class="panel">Todavía no hay pedidos cargados.</div>';
+  var c={sin:0,falta:0,ok:0};G.forEach(function(g){if(!g.os)c.sin++;if(g.pj==='falta')c.falta++;if(g.pj==='ok')c.ok++});
+  var sups={},clis={};G.forEach(function(g){if(g.p.por)sups[g.p.por]=1;if(g.p.cli)clis[g.p.cli]=1});
+  var ord=function(o){return Object.keys(o).sort(function(x,y){return x.localeCompare(y,'es',{sensitivity:'base'})})};
+  var fq=sinAc(OF.q).split(/\s+/).filter(Boolean),tot=G.length;
+  var V=G.filter(function(g){if(OF.f==='sin'&&g.os)return false;if(OF.f==='falta'&&g.pj!=='falta')return false;if(OF.f==='ok'&&g.pj!=='ok')return false;if(OF.sup&&g.p.por!==OF.sup)return false;if(OF.cli&&g.p.cli!==OF.cli)return false;
+    if(fq.length){var t=sinAc([g.nro,g.os,g.p.por,g.p.cli,g.p.trab,g.p.sec].concat(g.L.map(function(x){return x.n})).join(' '));if(!fq.every(function(w){return t.indexOf(w)>=0}))return false}return true});
+  var sb=function(k,l,n){return '<button class="'+(OF.f===k?'on':'')+'" onclick="setOF(\'f\',\''+k+'\')">'+l+' ('+n+')</button>'};
+  h+='<div class="sts"><button class="st-a" onclick="setOF(\'f\',\'sin\')"><b>'+c.sin+'</b><span>Sin orden de servicio</span><small>Pedidos a los que falta asignarles el número</small></button>'+
+    '<button class="st-r" onclick="setOF(\'f\',\'falta\')"><b>'+c.falta+'</b><span>Falta cargar a Paljet</span><small>Tienen entregas sin el tilde «Pasado a orden»</small></button>'+
+    '<button class="st-g" onclick="setOF(\'f\',\'ok\')"><b>'+c.ok+'</b><span>Cargados a Paljet</span><small>Todas sus entregas están tildadas</small></button></div>'+
+    '<div class="panel f1 mf" style="margin-top:14px"><div class="seg" style="display:flex">'+sb('','Todos',tot)+sb('sin','Sin orden de servicio',c.sin)+sb('falta','Falta cargar a Paljet',c.falta)+sb('ok','Cargados a Paljet',c.ok)+'</div>'+
+    '<label>Supervisor<select onchange="setOF(\'sup\',this.value)"><option value="">Todos los supervisores</option>'+ord(sups).map(function(x){return '<option'+(x===OF.sup?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>'+
+    '<label>Cliente<select onchange="setOF(\'cli\',this.value)"><option value="">Todos los clientes</option>'+ord(clis).map(function(x){return '<option'+(x===OF.cli?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>'+
+    '<label>Buscar<input type="search" id="ofq" placeholder="Pedido, orden de servicio, artículo o trabajo" value="'+esc(OF.q)+'" oninput="setOF(\'q\',this.value)"></label>'+
+    '<div class="u" style="margin-top:10px">Se muestran '+V.length+' de '+tot+' pedidos. El tilde se pone en la columna «Pasado a orden» de cada entrega del pedido en la planilla de insumos.</div></div>';
+  if(!V.length)return h+'<div class="panel" style="text-align:center;padding:28px 18px;margin-top:14px"><div class="u" style="font-size:14px">Ningún pedido coincide con los filtros.</div></div>';
+  h+='<div class="tbl" style="margin-top:14px;max-height:none"><table><thead><tr><th>Pedido</th><th>Fecha</th><th>Supervisor</th><th>Cliente y trabajo</th><th>Entregas</th><th>Orden de servicio</th><th>Paljet</th><th></th></tr></thead><tbody>'+
+    V.map(function(g){var p=g.p,nro=g.nro,ab=!!OF.open[nro],L=g.L;
+      var entTxt=g.ent+' de '+(L.length-g.anu)+(g.pen?'<div class="u">faltan '+g.pen+'</div>':'');
+      var pj=g.pj==='ok'?'<span class="pill g">Cargado a Paljet</span>':g.pj==='falta'?'<span class="pill r">Falta cargar'+(g.pas?' '+(g.e-g.pas)+' de '+g.e:'')+'</span>':'<span class="u">Sin entregas todavía</span>';
+      var bt=g.pj==='falta'?'<button class="btn mini" '+dis+' onclick="marcarPaljet(\''+nro+'\',true)">Marcar cargado a Paljet</button>':g.pj==='ok'?'<button class="btn sec mini" '+dis+' onclick="marcarPaljet(\''+nro+'\',false)">Quitar marca</button>':'';
+      var r='<tr class="'+(!g.os?'st-a':g.pj==='falta'?'st-r':g.pj==='ok'?'st-g':'')+'"><td class="nm"><b>'+esc(nro)+'</b></td><td>'+esc(String(p.f||'').slice(0,10))+'</td><td>'+corto(p.por)+'</td><td style="white-space:normal">'+esc(p.cli||'')+(p.trab?'<div class="u">'+esc(p.trab)+'</div>':'')+'</td><td>'+entTxt+'</td>'+
+        '<td style="white-space:nowrap"><input id="os'+nro+'" inputmode="numeric" style="width:110px;padding:6px 8px;font:inherit;font-size:14px;border:1px solid var(--rule);border-radius:3px;background:var(--surface);color:var(--ink)" placeholder="Sin orden" aria-label="Orden de servicio del pedido '+esc(nro)+'" value="'+esc(OSN[nro]!=null?OSN[nro]:g.os)+'" oninput="OSN[\''+nro+'\']=this.value" onkeydown="if(event.key===\'Enter\')guardarOs(\''+nro+'\')"> <button class="btn sec mini" '+dis+' onclick="guardarOs(\''+nro+'\')">Guardar</button></td>'+
+        '<td>'+pj+'</td><td class="n" style="white-space:normal">'+bt+' <button class="btn sec mini" onclick="OF.open[\''+nro+'\']=!OF.open[\''+nro+'\'];S.focusQ=false;render()">'+(ab?'Plegar ▲':'Artículos ▼')+'</button></td></tr>';
+      if(ab)r+='<tr class="det"><td colspan="8" style="white-space:normal">'+L.map(function(x){return '<div class="it"><div class="nn">'+esc(x.n)+'<div class="u">'+(x.est==='Entregado'?'Entregado a '+esc(x.a)+' el '+esc(x.fe):x.est==='Anulado'?'Anulado':'Pendiente de entrega')+'</div></div><div><b>'+fmt(x.qe||x.q,2)+'</b> '+unidad(x.u)+'</div></div>'}).join('')+'</td></tr>';
+      return r}).join('')+'</tbody></table></div>';
+  return h;
+}
 function vCosto(){
   var rows=S.data.costRows.filter(function(r){return S.costoTipo==='Todos'||r.t===S.costoTipo});
   var meses=[],tot={},cm={},sp={};
