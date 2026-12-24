@@ -1109,17 +1109,16 @@ function pjMap(){return (S.raw&&S.raw.pj)||{}}
 function osGrupos(){var M={},o=[],P=pjMap();peds().forEach(function(p){var g=M[p.nro];if(!g){g=M[p.nro]={nro:p.nro,p:p,L:[]};o.push(g)}g.L.push(p)});
   o.forEach(function(g){var L=g.L;g.os=String(g.p.os||'').trim();g.ent=L.filter(function(x){return x.est==='Entregado'}).length;g.anu=L.filter(function(x){return x.est==='Anulado'}).length;g.pen=L.length-g.ent-g.anu;
     g.act=L.length-g.anu;g.ee=!g.ent?'no':g.pen?'parc':'ok';g.mas=L.filter(function(x){return x.est==='Entregado'&&num(x.qe)>num(x.q)+1e-9}).length;var x=P[g.nro]||[0,0];g.e=x[0];g.pas=x[1];g.pj=!g.e?'nada':g.pas>=g.e?'ok':'falta'});
-  o.forEach(function(g){if(g.pen&&g.pj!=='nada')g.pj='esp'});
+  o.forEach(function(g){if(g.pen&&g.pj==='ok')g.pj='parc'});
   return o.filter(function(g){return g.anu<g.L.length}).sort(function(a,b){return a.nro<b.nro?1:-1})}
 function setOSF(k,v){OSF[k]=v;S.focusQ=k==='q'?'ofq':false;render()}
 function marcarPaljet(nro,ok){
   var g=osGrupos().filter(function(x){return x.nro===nro})[0];if(!g)return;
   if(ok&&!g.os)return pedErr('Primero cargue el número de orden de servicio del pedido '+nro+'.');
-  if(ok&&g.pen)return pedErr('El pedido '+nro+' todavía tiene '+g.pen+(g.pen===1?' artículo sin entregar':' artículos sin entregar')+': no se puede marcar como cargado a Paljet hasta que esté entregado completo.');
   pedirClave((ok?'Marcar como cargado a Paljet el':'Quitar la marca de Paljet del')+' pedido '+nro+' ('+g.e+(g.e===1?' entrega':' entregas')+')',function(){
   pedBusy();
   var loc=function(){S.raw.pj=S.raw.pj||{};S.raw.pj[nro]=[g.e,ok?g.e:0]};
-  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);PD.msg={ok:ok?'Pedido '+nro+' marcado como cargado a Paljet: se tildó «Pasado a orden» en '+g.e+(g.e===1?' entrega':' entregas')+' de la planilla de insumos.':'Pedido '+nro+': se quitó el tilde «Pasado a orden» de sus entregas.'}}pick()};
+  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);PD.msg={ok:ok?'Pedido '+nro+' marcado como cargado a Paljet: se tildó «Pasado a orden» en '+g.e+(g.e===1?' entrega':' entregas')+' de la planilla de insumos.'+(g.pen?(g.pen===1?' Queda 1 artículo pendiente':' Quedan '+g.pen+' artículos pendientes')+' de entrega: cuando se entreguen, el pedido vuelve a «Falta cargar».':''):'Pedido '+nro+': se quitó el tilde «Pasado a orden» de sus entregas.'}}pick()};
   if(window.__DATA__){loc();fin({});return}
   post({accion:'paljet',rapido:1,nro:nro,ok:ok},function(j){if(!j.error&&!j.data){loc();refrescarLuego()}fin(j)});
   },'Clave de supervisores');
@@ -1135,7 +1134,7 @@ function vOs(){
     if(fq.length){var t=sinAc([g.nro,g.os,g.p.por,g.p.cli,g.p.trab,g.p.sec].concat(g.L.map(function(x){return x.n})).join(' '));if(!fq.every(function(w){return t.indexOf(w)>=0}))return false}return true});
   var sb=function(k,l,n){return '<button class="'+(OSF.f===k?'on':'')+'" onclick="setOSF(\'f\',\''+k+'\')">'+l+' ('+n+')</button>'};
   h+='<div class="sts"><button class="st-a" onclick="setOSF(\'f\',\'sin\')"><b>'+c.sin+'</b><span>Sin orden de servicio</span><small>Pedidos a los que falta asignarles el número</small></button>'+
-    '<button class="st-r" onclick="setOSF(\'f\',\'falta\')"><b>'+c.falta+'</b><span>Falta cargar a Paljet</span><small>Entregados completos, sin el tilde «Pasado a orden»</small></button>'+
+    '<button class="st-r" onclick="setOSF(\'f\',\'falta\')"><b>'+c.falta+'</b><span>Falta cargar a Paljet</span><small>Tienen entregas sin el tilde «Pasado a orden»</small></button>'+
     '<button class="st-g" onclick="setOSF(\'f\',\'ok\')"><b>'+c.ok+'</b><span>Cargados a Paljet</span><small>Entregados completos y con todo tildado</small></button></div>'+
     '<div class="panel f1 mf" style="margin-top:14px"><div class="seg" style="display:flex">'+sb('','Todos',tot)+sb('sin','Sin orden de servicio',c.sin)+sb('falta','Falta cargar a Paljet',c.falta)+sb('ok','Cargados a Paljet',c.ok)+'</div>'+
     '<label>Supervisor<select onchange="setOSF(\'sup\',this.value)"><option value="">Todos los supervisores</option>'+ord(sups).map(function(x){return '<option'+(x===OSF.sup?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>'+
@@ -1147,8 +1146,8 @@ function vOs(){
   h+='<div class="tbl" style="margin-top:14px;max-height:none"><table><thead><tr><th>Pedido</th><th>Fecha</th><th>Supervisor</th><th>Cliente y trabajo</th><th>Entrega</th><th>Orden de servicio</th><th>Paljet</th><th></th></tr></thead><tbody>'+
     V.map(function(g){var p=g.p,nro=g.nro,ab=!!OSF.open[nro],L=g.L;
       var entTxt=(g.ee==='ok'?'<span class="pill g">Entregado completo</span>':g.ee==='parc'?'<span class="pill a">Entrega parcial</span>':'<span class="pill" style="border:1px solid var(--rule)">Sin entregar</span>')+'<div class="u">'+g.ent+' de '+g.act+(g.act===1?' artículo':' artículos')+(g.pen?' · faltan '+g.pen:'')+'</div>'+(g.mas?'<div><span class="pill r">Se entregó de más en '+g.mas+'</span></div>':'');
-      var pj=g.pj==='ok'?'<span class="pill g">Cargado a Paljet</span>':g.pj==='falta'?'<span class="pill r">Falta cargar'+(g.pas?' '+(g.e-g.pas)+' de '+g.e:'')+'</span>':g.pj==='esp'?'<span class="pill a">Esperando entrega</span><div class="u">Faltan entregar '+g.pen+(g.pas?' · '+g.pas+' de '+g.e+' ya tildadas':'')+'</div>':'<span class="u">Sin entregas todavía</span>';
-      var bt=g.pj==='falta'?'<button class="btn mini" '+dis+' onclick="marcarPaljet(\''+nro+'\',true)">Marcar cargado a Paljet</button>':g.pj==='ok'?'<button class="btn sec mini" '+dis+' onclick="marcarPaljet(\''+nro+'\',false)">Quitar marca</button>':'';
+      var pj=g.pj==='ok'?'<span class="pill g">Cargado a Paljet</span>':g.pj==='falta'?'<span class="pill r">Falta cargar'+(g.pas?' '+(g.e-g.pas)+' de '+g.e:'')+'</span>'+(g.pen?'<div class="u">Se carga lo entregado; faltan entregar '+g.pen+'</div>':''):g.pj==='parc'?'<span class="pill g">Cargado lo entregado</span><div class="u">Faltan entregar '+g.pen+'</div>':'<span class="u">Sin entregas todavía</span>';
+      var bt=g.pj==='falta'?'<button class="btn mini" '+dis+' onclick="marcarPaljet(\''+nro+'\',true)">Marcar cargado a Paljet</button>':(g.pj==='ok'||g.pj==='parc')?'<button class="btn sec mini" '+dis+' onclick="marcarPaljet(\''+nro+'\',false)">Quitar marca</button>':'';
       var r='<tr class="'+(!g.os?'st-a':g.pj==='falta'?'st-r':g.pj==='ok'?'st-g':'')+'"><td class="nm"><b>'+esc(nro)+'</b></td><td>'+esc(String(p.f||'').slice(0,10))+'</td><td>'+corto(p.por)+'</td><td style="white-space:normal">'+esc(p.cli||'')+(p.trab?'<div class="u">'+esc(p.trab)+'</div>':'')+'</td><td>'+entTxt+'</td>'+
         '<td style="white-space:nowrap"><input id="os'+nro+'" inputmode="numeric" style="width:110px;padding:6px 8px;font:inherit;font-size:14px;border:1px solid var(--rule);border-radius:3px;background:var(--surface);color:var(--ink)" placeholder="Sin orden" aria-label="Orden de servicio del pedido '+esc(nro)+'" value="'+esc(OSN[nro]!=null?OSN[nro]:g.os)+'" oninput="OSN[\''+nro+'\']=this.value" onkeydown="if(event.key===\'Enter\')guardarOs(\''+nro+'\')"> <button class="btn sec mini" '+dis+' onclick="guardarOs(\''+nro+'\')">Guardar</button></td>'+
         '<td>'+pj+'</td><td class="n" style="white-space:normal">'+bt+' <button class="btn sec mini" onclick="OSF.open[\''+nro+'\']=!OSF.open[\''+nro+'\'];S.focusQ=false;render()">'+(ab?'Plegar ▲':'Artículos ▼')+'</button></td></tr>';
