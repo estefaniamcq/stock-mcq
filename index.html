@@ -634,8 +634,8 @@ function guardarTrabOs(nro){
   if(!os&&!t.os)return pedErr('Escriba el número de orden de servicio del trabajo '+nro+'.');
   pedirClave('Guardar la orden de servicio del trabajo '+nro,function(){
   pedBusy();
-  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);delete OSN[nro];var np=j.pedidos!=null?j.pedidos:tPeds(t).n;PD.msg={ok:'Trabajo '+nro+': orden de servicio '+(os||'borrada')+'.'+(np?' Se completó en '+np+(np===1?' pedido':' pedidos')+' y en sus entregas.':'')}}pick()};
-  if(window.__DATA__){t.os=os;peds().forEach(function(p){if(p.t===nro)p.os=os});fin({});return}
+  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);delete OSN[nro];var np=j.pedidos!=null?j.pedidos:tPeds(t).n;var as=j.asociados||[];PD.msg={ok:'Trabajo '+nro+': orden de servicio '+(os||'borrada')+'.'+(np?' Se completó en '+np+(np===1?' pedido':' pedidos')+' y en sus entregas.':'')+(as.length?' Se asoci'+(as.length===1?'ó el pedido ':'aron los pedidos ')+as.join(', ')+', que tenía'+(as.length===1?'':'n')+' esa orden.':'')}}pick()};
+  if(window.__DATA__){t.os=os;var as0={};peds().forEach(function(p){if(os&&!p.t&&String(p.os||'')===os){p.t=nro;as0[p.nro]=1}if(p.t===nro)p.os=os});fin({asociados:Object.keys(as0)});return}
   post({accion:'trabajoos',tnro:nro,os:os},fin);
   },'Clave de supervisores');
 }
@@ -800,8 +800,8 @@ function guardarOs(nro){
   if(!L.length)return;if(!os&&!(L[0].os))return pedErr('Escriba el número de orden de servicio del pedido '+nro+'.');
   pedirClave((os?'Asignar la orden de servicio '+os+' al':'Quitar la orden de servicio del')+' pedido '+nro,function(){
   pedBusy();
-  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);delete OSN[nro];PD.msg={ok:os?'Pedido '+nro+': orden de servicio '+os+' guardada.':'Pedido '+nro+': se quitó la orden de servicio.'}}pick()};
-  if(window.__DATA__){L.forEach(function(x){x.os=os});fin({});return}
+  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);delete OSN[nro];PD.msg={ok:os?'Pedido '+nro+': orden de servicio '+os+' guardada.'+(j.trabajo?' Quedó asociado al trabajo '+j.trabajo+', que tiene esa orden.':''):'Pedido '+nro+': se quitó la orden de servicio.'}}pick()};
+  if(window.__DATA__){var tj=(!L[0].t&&os)?(S.raw.trab||[]).filter(function(x){return x.est==='Abierto'&&String(x.os||'')===os}):[];L.forEach(function(x){x.os=os;if(tj.length===1)x.t=tj[0].nro});fin({trabajo:tj.length===1?tj[0].nro:''});return}
   post({accion:'os',nro:nro,os:os,por:MIS},fin);
   },'Clave de supervisores');
 }
@@ -1567,7 +1567,7 @@ function engancharPed(tnro,forzar){var nro=JF.eng;if(!nro)return pedErr('Elija e
   post({accion:'pedidotrabajo',nro:nro,tnro:tnro,forzar:!!forzar},fin)},'Clave de supervisores')}
 function engBox(t){var L=pedSueltos(t);if(!L.length||t.est!=='Abierto')return '';
   return '<div class="panel f1 mf" style="margin-top:10px"><label style="margin-top:0">Asignar a este trabajo un pedido que se hizo sin trabajo<select onchange="JF.eng=this.value;S.focusQ=false;render()"><option value="">Elija el pedido ('+L.length+')</option>'+L.map(function(g){return '<option value="'+g.nro+'"'+(JF.eng===g.nro?' selected':'')+'>'+esc(g.nro+' · '+g.f.slice(0,5)+' · '+g.cli+(g.trab?' · '+g.trab.slice(0,40):'')+' · '+g.n+(g.n===1?' artículo':' artículos'))+'</option>'}).join('')+'</select></label>'+
-    (JF.eng?'<button class="btn" style="margin-top:10px" '+(PD.busy?'disabled':'')+' onclick="engancharPed(\''+t.nro+'\',false)">Asignar '+esc(JF.eng)+' a '+esc(t.nro)+'</button><div class="u" style="margin-top:6px">'+(t.os?'El pedido y sus entregas toman la orden '+esc(t.os)+'.':'Cuando el trabajo tenga orden de servicio, el pedido la toma solo.')+'</div>':'')+'</div>'}
+    (JF.eng?'<button class="btn" style="margin-top:10px" '+(PD.busy?'disabled':'')+' onclick="engancharPed(\''+t.nro+'\',false)">Asignar '+esc(JF.eng)+' a '+esc(t.nro)+'</button><div class="u" style="margin-top:6px">'+(t.os?'El pedido y sus entregas toman la orden '+esc(t.os)+'.':'Cuando el trabajo tenga orden de servicio, el pedido la toma solo.')+' Los pedidos sin trabajo que ya tienen la misma orden de servicio que el trabajo se asocian automáticamente.'+'</div>':'')+'</div>'}
 /* ---- cuadrillas: personal base de cada supervisor, préstamos y personal por administración ---- */
 var CU={e:null,msg:null,busy:false};
 function cuads(){return (S.raw&&S.raw.cuad)||{}}
