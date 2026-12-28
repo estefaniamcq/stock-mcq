@@ -237,6 +237,11 @@ kbd{font:600 11px ui-monospace,Menlo,monospace;border:1px solid currentColor;bor
 .tpaso{font-size:13px;color:var(--text2);margin-bottom:10px}.tpaso b{color:var(--ink)}.chip.mal{border-color:var(--r);color:var(--r)}
 .cuj{padding:12px 16px;margin:10px 0 0;border-left:5px solid var(--rule)}.cuj.on{border-left-color:var(--ink)}.cuh{display:flex!important;align-items:center;gap:10px;cursor:pointer}.cuh input{width:20px!important;height:20px;flex:none}.cuh>span:nth-child(2){flex:1}.cuh small{display:block;color:var(--text2);font-weight:400}.cuh .pill{margin:0}.btn.sec.big{background:var(--surface);color:var(--ink);border:1px solid var(--rule)}
 .parx{display:block;font-weight:400;font-size:12.5px;color:var(--text2)}.chsec{appearance:none;border:1px solid var(--rule);background:var(--bg);color:var(--ink);font:inherit;font-size:12px;border-radius:99px;padding:1px 8px;cursor:pointer}
+.sg button.sgb{display:flex;align-items:center;gap:6px;width:100%;border-left:0;padding:6px 10px 6px 12px;margin:0 0 2px;cursor:pointer;color:#9aa3ab;font-size:12px;font-weight:700;letter-spacing:.02em;border-radius:4px}.sg button.sgb span{flex:1;text-align:left}.sg button.sgb:hover{background:#22272c;color:#fff}.sg button.sgb .sgc{font-style:normal;font-size:12px;opacity:.8;margin-left:4px}.sg.cer{padding-bottom:0}.sg button.sgb:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.adg{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:8px;margin-top:8px}.adc{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--surface);border:1px solid var(--rule);border-left:5px solid var(--r);border-radius:4px}.adc.a{border-left-color:#d9a400}.adc>b{font-size:26px;min-width:40px;color:var(--r)}.adc.a>b{color:#8a6200}.adc>div{flex:1}.adc strong{display:block}.adc small{color:var(--text2);font-size:13px}
+.adh{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;margin-top:12px}.ados{margin:0;padding:12px 14px;min-width:300px}.ados label{font-size:13px;color:var(--text2)}.ados>div{display:flex;gap:8px;margin-top:4px}.ados input{width:130px;padding:9px 10px;font:inherit;font-weight:700;border:1px solid var(--rule);border-radius:3px;background:var(--surface);color:var(--ink)}.ados small{display:block;margin-top:6px;color:var(--text2);font-size:12.5px}
+.adps{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--rule);border-radius:4px;overflow:hidden;margin:16px 0 4px;background:var(--surface)}.adp{padding:12px 14px;border-top:4px solid var(--rule);border-right:1px solid var(--rule)}.adp:last-child{border-right:0}.adp.g{border-top-color:var(--g)}.adp.a{border-top-color:#d9a400}.adp b{display:block}.adp span{font-size:13px;color:var(--text2)}
+.adcols{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:8px}@media (max-width:1100px){.adcols{grid-template-columns:1fr}.adps{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -295,7 +300,7 @@ function render0(){
     kpi(urg,'Artículos con reposición urgente','lead')+kpi(otras,'Artículos con prioridad alta o media')+
     kpi(money(mesCons),'Costo de consumibles entregados en el mes en curso')+kpi(fmt(mov),'Entregas registradas en 2026')+kpi(sp,'Artículos sin precio de referencia en OCP');
   document.body.classList.add('app');sideNav();
-  document.getElementById('view').innerHTML={comprar:vComprar,pedidos:vPedidos,articulo:vArticulo,recuento:vRecuento,rotacion:vRotacion,stock:vStock,costo:vCosto,datos:vDatos,os:vOs,trab:vTrabAdm,adm:vAdm}[S.tab]();
+  document.getElementById('view').innerHTML={comprar:vComprar,pedidos:vPedidos,articulo:vArticulo,recuento:vRecuento,rotacion:vRotacion,stock:vStock,costo:vCosto,datos:vDatos,os:vOs,trab:function(){return AD.nro?vTrabUno():vTrabAdm()},adm:vAdm,horas:vHoras,cfg:vCfg}[S.tab]();
   var q=S.focusQ&&document.getElementById(S.focusQ); if(q){q.focus();if(/^iq/.test(S.focusQ))q.select();else q.setSelectionRange(q.value.length,q.value.length)}
 }
 function kpi(v,l,c){return '<div class="'+(c||'')+'"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>'}
@@ -1095,7 +1100,7 @@ function vPrest(){
 var NAV=[['Pañol',[['ped','Pedidos pendientes'],['nuevo','Cargar un pedido'],['sp','Entrega sin pedido'],['aut','Autorizaciones'],['pre','Préstamos activos'],['ocp','OCP por generar'],['hist','Entregas realizadas']]],
   ['Compras',[['comprar','Reposición prioritaria']]],
   ['Stock',[['stock','Existencias'],['articulo','Consulta por artículo'],['recuento','Control de existencias'],['rotacion','Rotación de artículos']]],
-  ['Administración',[['adm','Resumen y usuarios'],['trab','Trabajos abiertos'],['os','Órdenes de servicio y Paljet']]],
+  ['Administración',[['adm','Inicio'],['trab','Trabajos'],['os','Pedidos y Paljet'],['horas','Partes y horas'],['cfg','Configuración']]],
   ['Costos',[['costo','Costos por cliente']]],
   ['Ayuda',[['datos','Metodología y calidad de datos']]]];
 var PVS={ped:1,nuevo:1,sp:1,aut:1,pre:1,ocp:1,hist:1};
@@ -1132,7 +1137,7 @@ function tsApply(){
   });
 }
 var HN={cur:null,d:0,busy:false};
-function navSt(){return JSON.stringify({t:S.tab,pv:PV,a:S.art||null,ft:FT,rk:RC.k||null,tj:TJ.nro,tt:TJ.tab,pt:PA.t})}
+function navSt(){return JSON.stringify({t:S.tab,pv:PV,a:S.art||null,ft:FT,rk:RC.k||null,tj:TJ.nro,tt:TJ.tab,pt:PA.t,ad:AD.nro})}
 function render(){
   var y=window.scrollY||0;render0();if(!S.data)return;var s=navSt();
   if(HN.cur===null){HN.cur=s;try{history.replaceState({mcq:s,d:0,y:0},'')}catch(e){}}
@@ -1145,7 +1150,7 @@ window.addEventListener('popstate',function(e){
   var st=e.state;if(!st||!st.mcq||!S.data)return;var o;try{o=JSON.parse(st.mcq)}catch(x){return}
   document.body.classList.remove('nav');
   if(o.pv!==PV){SP.st=SP.st||{};SP.st[PV]=PD.items;PD.items=SP.st[o.pv]||[];PD.aq='';PD.msg=null;PD.ent=null;PV=o.pv}
-  S.tab=o.t;S.art=o.a;if(o.a)S.artQ='';FT=o.ft;RC.k=o.rk;if(o.tj!=null){TJ.nro=o.tj;TJ.tab=o.tt||'res'}if(FT==='parte'&&(!PA.t||o.pt!==PA.t))FT='trab';S.focusQ=false;
+  S.tab=o.t;S.art=o.a;if(o.a)S.artQ='';FT=o.ft;RC.k=o.rk;if(o.tj!=null){TJ.nro=o.tj;TJ.tab=o.tt||'res'}if(o.ad!=null)AD.nro=o.ad;if(FT==='parte'&&(!PA.t||o.pt!==PA.t))FT='trab';S.focusQ=false;
   try{localStorage.setItem('mcq_nav',S.tab==='pedidos'?PV:S.tab)}catch(x){}
   HN.d=st.d||0;HN.busy=true;render();HN.busy=false;window.scrollTo(0,st.y||0);
 });
@@ -1159,10 +1164,16 @@ function navBadge(id){
   if(id==='ocp'){var o={};sinOcp().forEach(function(p){o[p.nro]=1});o=Object.keys(o).length;return o?'<i class="bd a">'+o+'</i>':''}
   if(id==='comprar'){var u=S.data.articulos.filter(function(a){return a.prio==='URGENTE'}).length;return u?'<i class="bd r" title="Urgentes">'+u+'</i>':''}
   return ''}
+var NG=(function(){try{return JSON.parse(localStorage.getItem('mcq_ng')||'{}')}catch(e){return {}}})();
+function navOrden(){var rol=SES?SES.rol:'',pri=rol==='adm'?['Administración','Costos','Compras','Stock','Pañol','Ayuda']:rol==='panol'?['Pañol','Stock','Compras','Administración','Costos','Ayuda']:null;
+  return pri?NAV.slice().sort(function(x,y){return pri.indexOf(x[0])-pri.indexOf(y[0])}):NAV}
+function navAb(g,actual){if(NG[g]!=null)return !!NG[g];return actual||!SES}
+function navTog(g,ab){NG[g]=ab?0:1;try{localStorage.setItem('mcq_ng',JSON.stringify(NG))}catch(e){}S.focusQ=false;render()}
 function sideNav(){
-  var cur=navId(),grp='',ttl='';
-  var h='<div class="sbrand"><div class="mark"></div><div><small>Montajes y Construcciones Quequén S.A.</small><b>Stock e insumos</b></div></div>'+NAV.map(function(g){
-    return '<div class="sg"><div class="sgt">'+g[0]+'</div>'+g[1].map(function(it){if(it[0]===cur){grp=g[0];ttl=it[1]}return '<button class="'+(it[0]===cur?'on':'')+'" onclick="goNav(\''+it[0]+'\')"><span>'+it[1]+'</span>'+navBadge(it[0])+'</button>'}).join('')+'</div>'}).join('')+
+  var cur=navId(),grp='',ttl='';NAV.forEach(function(g){g[1].forEach(function(it){if(it[0]===cur){grp=g[0];ttl=it[1]}})});
+  var h='<div class="sbrand"><div class="mark"></div><div><small>Montajes y Construcciones Quequén S.A.</small><b>Stock e insumos</b></div></div>'+navOrden().map(function(g){
+    var act=g[0]===grp,ab=navAb(g[0],act),tot={r:0,a:0};g[1].forEach(function(it){navBadge(it[0]).replace(/class="bd (r|a)"[^>]*>(\d+)</g,function(m,c,n){tot[c]+=+n;return m})});var bd=(tot.r?'<i class="bd r" title="Vencidos">'+tot.r+'</i>':'')+(tot.a?'<i class="bd a" title="Pendientes">'+tot.a+'</i>':'');
+    return '<div class="sg'+(ab?'':' cer')+'"><button type="button" class="sgt sgb" aria-expanded="'+ab+'" onclick="navTog(\''+g[0]+'\','+ab+')"><span>'+g[0]+'</span>'+(ab?'':bd)+'<i class="sgc" aria-hidden="true">'+(ab?'▾':'▸')+'</i></button>'+(ab?g[1].map(function(it){return '<button class="'+(it[0]===cur?'on':'')+'" onclick="goNav(\''+it[0]+'\')"><span>'+it[1]+'</span>'+navBadge(it[0])+'</button>'}).join(''):'')+'</div>'}).join('')+
     '<div class="sleg"><span><i class="bd r"></i>Vencido</span><span><i class="bd a"></i>Pendiente</span><span><i class="bd g"></i>Al día</span></div>';
   document.getElementById('side').innerHTML=h;
   document.getElementById('grp').textContent=grp;document.getElementById('ttl').textContent=ttl;
@@ -1299,7 +1310,7 @@ function vTrabAdm(){
       return '<tr class="grp" onclick="TF.plegar=true;TF.open[\''+k+'\']='+(ab?'false':'true')+';S.focusQ=false;render()" style="cursor:pointer"><td colspan="7" style="background:var(--bg,#f1f2f4)"><div style="display:flex;gap:10px;align-items:center"><span class="btn sec mini" style="flex:none">'+(ab?'▲':'▼')+'</span><div><b>'+esc(g.cli)+'</b> <span class="u">'+g.L.length+(g.L.length===1?' trabajo':' trabajos')+(g.ven?' · <b style="color:var(--r)">'+g.ven+' sin orden hace más de 2 días</b>':g.sin?' · <b>'+g.sin+' sin orden</b>':'')+'</span></div></div></td></tr>'+
       (ab?g.L.map(function(t){var p=tPeds(t),abi=t.est==='Abierto',nro=t.nro;
         return '<tr class="det '+(!abi?'':t.os?'st-g':tVencido(t)?'st-r':'st-a')+'"><td class="nm"><b>'+esc(nro)+'</b></td><td>'+corto(t.por)+'</td><td style="white-space:normal">'+esc(trabTxt(t))+'<div class="u">'+esc([t.sec,t.tipo,'abierto el '+t.f.slice(0,10)].filter(Boolean).join(' · '))+'</div>'+((t.om||t.of)?'<div class="u">'+esc([t.om,t.of].filter(Boolean).join(' · '))+'</div>':'')+'</td><td style="white-space:normal">'+(p.n?p.n+(p.n===1?' pedido':' pedidos')+'<div class="u">'+(p.pen?p.pen+' art. pendientes':'entregado completo')+'</div>':'Sin pedidos')+'</td>'+
-          '<td style="white-space:nowrap"><input id="os'+nro+'" inputmode="numeric" style="width:100px;padding:6px 8px;font:inherit;font-size:14px;border:1px solid var(--rule);border-radius:3px;background:var(--surface);color:var(--ink)" placeholder="Sin orden" aria-label="Orden de servicio del trabajo '+esc(nro)+'" value="'+esc(OSN[nro]!=null?OSN[nro]:t.os)+'" onclick="event.stopPropagation()" oninput="OSN[\''+nro+'\']=this.value" onkeydown="if(event.key===\'Enter\')guardarTrabOs(\''+nro+'\')"> <button class="btn sec mini" '+dis+' onclick="guardarTrabOs(\''+nro+'\')">Guardar</button></td><td>'+tEstado(t)+'</td><td class="n" style="white-space:nowrap">'+(nro===T_INT?'':'<button class="btn sec mini" '+dis+' onclick="verTrabAdm(\''+nro+'\')">Ver pedidos y partes</button> <button class="btn sec mini" '+dis+' onclick="cerrarTrab(\''+nro+'\','+(abi?'false':'true')+')">'+(abi?'Cerrar':'Reabrir')+'</button>')+'</td></tr>'}).join(''):'')}).join('')+'</tbody></table></div>';
+          '<td style="white-space:nowrap"><input id="os'+nro+'" inputmode="numeric" style="width:100px;padding:6px 8px;font:inherit;font-size:14px;border:1px solid var(--rule);border-radius:3px;background:var(--surface);color:var(--ink)" placeholder="Sin orden" aria-label="Orden de servicio del trabajo '+esc(nro)+'" value="'+esc(OSN[nro]!=null?OSN[nro]:t.os)+'" onclick="event.stopPropagation()" oninput="OSN[\''+nro+'\']=this.value" onkeydown="if(event.key===\'Enter\')guardarTrabOs(\''+nro+'\')"> <button class="btn sec mini" '+dis+' onclick="guardarTrabOs(\''+nro+'\')">Guardar</button></td><td>'+tEstado(t)+'</td><td class="n" style="white-space:nowrap">'+(nro===T_INT?'':'<button class="btn sec mini" '+dis+' onclick="AD.nro=\''+nro+'\';PD.msg=null;S.focusQ=false;render();window.scrollTo(0,0)">Abrir el trabajo</button> <button class="btn sec mini" '+dis+' onclick="cerrarTrab(\''+nro+'\','+(abi?'false':'true')+')">'+(abi?'Cerrar':'Reabrir')+'</button>')+'</td></tr>'}).join(''):'')}).join('')+'</tbody></table></div>';
   return h}
 var OSF={f:'',sup:'',cli:'',ent:'',q:'',open:{}};
 function pjMap(){return (S.raw&&S.raw.pj)||{}}
@@ -1570,6 +1581,55 @@ var HS_MIN=9;
 function diaHabil(f){var d=fD(f);return !!d&&d.getDay()>=1&&d.getDay()<=5}
 function hsYa(n,f,menosT){var s=0;partes().forEach(function(p){if(p.f!==f||(menosT&&p.t===menosT))return;(p.om||[]).concat(p.of||[]).forEach(function(o){if(o[0]===n)s+=+o[1]||0})});return s}
 function faltan9(lista,f){return diaHabil(f)?lista.filter(function(x){return x.h>0&&x.h+hsYa(x.n,f)<HS_MIN}).map(function(x){return corto(x.n).replace(/<[^>]+>/g,'')+' ('+hsTxt(x.h+hsYa(x.n,f))+')'}):[]}
+/* ===== Administración: inicio «Para resolver», trabajo como unidad, partes y horas ===== */
+var AD={nro:'',dia:'',q:'',solo:false};
+function admAbiertos(){return trabs().filter(function(t){return t.est==='Abierto'&&t.nro!==T_INT})}
+function pjFalta(){var P=pjMap(),M={},n=0,os=0;peds().forEach(function(p){M[p.nro]=p});Object.keys(P).forEach(function(k){if(P[k][0]>P[k][1]){n++;if(M[k]&&M[k].os)os++}});return {n:n,os:os}}
+function diasHabiles(k){var L=[],d=new Date();for(var i=0;i<20&&L.length<k;i++){if(d.getDay()>=1&&d.getDay()<=5)L.push(fS(d));d.setDate(d.getDate()-1)}return L}
+function hsDia(f){var M={};partes().forEach(function(p){if(p.f!==f)return;(p.om||[]).concat(p.of||[]).forEach(function(o){var x=M[o[0]]||(M[o[0]]={n:o[0],h:0,T:{}});x.h+=+o[1]||0;x.T[p.t]=(x.T[p.t]||0)+(+o[1]||0)})});return Object.keys(M).map(function(k){return M[k]}).sort(function(a,b){return a.h-b.h||(a.n<b.n?-1:1)})}
+function menos9(f){return hsDia(f).filter(function(x){return x.h<HS_MIN})}
+function en7(f){var d=diasDesde(f);return d!=null&&d<7}
+function admIr(js){return js+";window.scrollTo(0,0)"}
+function vAdm(){
+  var T=admAbiertos(),sinOs=T.filter(tVencido),pj=pjFalta(),dh=diasHabiles(2),ult=dh[1]||dh[0],m9=menos9(ult),sp=T.filter(tSinParte),R='',n=0;
+  var card=function(c,k,t,s,b,js){n++;return '<div class="adc '+c+'"><b>'+k+'</b><div><strong>'+t+'</strong><small>'+s+'</small></div><button type="button" class="btn sec mini" onclick="'+js+'">'+b+'</button></div>'};
+  if(sinOs.length){var v=sinOs.slice().sort(function(a,b){return tDias(b)-tDias(a)})[0];R+=card('r',sinOs.length,sinOs.length===1?'Trabajo sin orden de servicio':'Trabajos sin orden de servicio','Hace más de 2 días. El más antiguo: '+esc(v.nro)+', '+tDias(v)+' días',"Cargar órdenes","TF.est='sin';TF.et='';TF.cli='';goNav('trab')")}
+  if(pj.n)R+=card(pj.os?'r':'a',pj.n,pj.n===1?'Pedido con entregas sin cargar a Paljet':'Pedidos con entregas sin cargar a Paljet',pj.os?pj.os+(pj.os===1?' ya tiene':' ya tienen')+' orden de servicio':'Todavía sin orden de servicio',"Cargar a Paljet","goNav('os')");
+  if(m9.length)R+=card('a',m9.length,m9.length===1?'Persona con menos de '+HS_MIN+' horas':'Personas con menos de '+HS_MIN+' horas',esc(ult.slice(0,5))+': '+m9.slice(0,3).map(function(x){return corto(x.n).replace(/<[^>]+>/g,'')+' ('+hsTxt(x.h)+')'}).join(', ')+(m9.length>3?' y '+(m9.length-3)+' más':''),"Ver partes","AD.dia='"+ult+"';AD.solo=true;goNav('horas')");
+  if(sp.length)R+=card('a',sp.length,sp.length===1?'Trabajo en curso sin parte':'Trabajos en curso sin parte','Más de 3 días sin horas cargadas',"Ver trabajos","TF.est='ab';TF.et='cu';TF.cli='';goNav('trab')");
+  var cer=trabs().filter(function(t){return t.est!=='Abierto'&&en7(t.fc)}).length,hs=partes().filter(function(p){return en7(p.f)}).reduce(function(a,p){return a+p.hs},0),pn={};peds().forEach(function(p){if(en7(p.f))pn[p.nro]=1});
+  var rows=supervisores().map(function(s){var L=T.filter(function(t){return t.por===s});return {s:s,ab:L.length,cu:L.filter(function(t){return tEtapa(t)==='cu'}).length,pa:L.filter(function(t){return tEtapa(t)==='pa'}).length,so:L.filter(function(t){return !t.os}).length,hs:partes().filter(function(p){return p.por===s&&en7(p.f)}).reduce(function(a,p){return a+p.hs},0)}});
+  return msgBox()+'<div class="hhead"><div><div class="u">'+hoyTxt()+'</div><h2>Inicio de administración</h2></div></div>'+
+    '<div class="hsec"><span>Para resolver</span><span>'+(n?n+(n===1?' asunto':' asuntos'):'')+'</span></div>'+(R?'<div class="adg">'+R+'</div>':'<div class="panel" style="padding:16px 18px;margin:8px 0 0"><b>Sin pendientes.</b> <span class="u">No hay órdenes, cargas a Paljet ni partes atrasados.</span></div>')+
+    '<div class="hsec"><span>Actividad de los últimos 7 días</span><span></span></div><div class="summary" style="margin:8px 0 12px;grid-template-columns:repeat(4,1fr)">'+kpi(T.length,'Trabajos abiertos')+kpi(cer,'Trabajos cerrados')+kpi(hsTxt(hs),'Horas cargadas en partes')+kpi(Object.keys(pn).length,'Pedidos de materiales')+'</div>'+
+    '<div class="tbl"><table><thead><tr><th>Supervisor</th><th class="n">Trabajos abiertos</th><th class="n">En curso</th><th class="n">Pausados</th><th class="n">Sin orden</th><th class="n">Horas, últimos 7 días</th><th></th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td><b>'+esc(r.s)+'</b></td><td class="n">'+r.ab+'</td><td class="n">'+r.cu+'</td><td class="n">'+r.pa+'</td><td class="n">'+(r.so?'<span class="pill r">'+r.so+'</span>':'0')+'</td><td class="n">'+hsTxt(r.hs)+'</td><td><button class="btn sec mini" onclick="verComo(\''+esc(r.s).replace(/'/g,"\\'")+'\')">Ver su portal</button></td></tr>'}).join('')+'</tbody></table></div>'}
+function vTrabUno(){
+  var t=trabByNro(AD.nro);if(!t){AD.nro='';return vTrabAdm()}
+  var nro=t.nro,ab=t.est==='Abierto',P=pOf(nro),hs=tHs(t),dis=PD.busy?'disabled':'',PJ=pjMap(),L=peds().filter(function(p){return p.t===nro&&p.est!=='Anulado'}),ent=L.filter(function(p){return p.est!=='Pendiente'}).length,nros=[],e=0,c=0;
+  L.forEach(function(p){if(nros.indexOf(p.nro)<0)nros.push(p.nro)});nros.forEach(function(k){if(PJ[k]){e+=PJ[k][0];c+=PJ[k][1]}});
+  var dias={};P.forEach(function(p){dias[p.f]=1});
+  var paso=function(t1,s,k){return '<div class="adp '+k+'"><b>'+t1+'</b><span>'+s+'</span></div>'};
+  var pjP=function(k){var x=PJ[k];if(!x||!x[0])return '<span class="u">Sin entregas</span>';return x[1]>=x[0]?'<span class="pill g">Cargado</span>':'<span class="pill a">'+(x[1]?'Faltan '+(x[0]-x[1]):'Falta cargar')+'</span>'};
+  var falta=[];if(!hs)falta.push('cargar el personal y las horas en al menos un parte');if(L.length-ent)falta.push('entregar '+(L.length-ent)+(L.length-ent===1?' artículo':' artículos'));if(e>c)falta.push('cargar '+(e-c)+(e-c===1?' entrega':' entregas')+' a Paljet');if(!t.os)falta.push('cargar la orden de servicio');
+  var h=msgBox()+'<button type="button" id="volver" class="volver" onclick="AD.nro=\'\';PD.msg=null;S.focusQ=false;render();window.scrollTo(0,0)">← Trabajos</button>'+
+    '<div class="adh"><div class="jhead"><div class="u">'+esc([nro,t.cli,t.sec,t.por].filter(Boolean).join(' · '))+'</div><h3>'+esc(trabTxt(t))+'</h3><div class="jpills">'+etPill(t)+(t.est!=='Abierto'?'<span class="pill ln">Cerrado</span>':'')+'<span class="pill ln">'+esc(t.tipo||'Trabajo')+'</span>'+(t.mc?'<span class="pill ln">Materiales del cliente</span>':'')+(ab?'<span class="pill ln">Abierto hace '+tDias(t)+(tDias(t)===1?' día':' días')+'</span>':'')+'</div></div>'+
+    '<div class="panel ados"><label for="os'+nro+'">Orden de servicio</label><div><input id="os'+nro+'" inputmode="numeric" placeholder="Sin número" value="'+esc(OSN[nro]!=null?OSN[nro]:t.os||'')+'" oninput="OSN[\''+nro+'\']=this.value" onkeydown="if(event.key===\'Enter\')guardarTrabOs(\''+nro+'\')"><button class="btn mini" '+dis+' onclick="guardarTrabOs(\''+nro+'\')">Guardar</button></div><small>Se aplica a '+(nros.length===1?'su pedido':'sus '+nros.length+' pedidos')+', a las entregas y a '+(P.length===1?'su parte':'sus '+P.length+' partes')+'.</small></div></div>'+
+    '<div class="adps">'+paso('1. Abierto',esc(t.f.slice(0,10))+(t.os?' · orden '+esc(t.os):' · sin orden'),t.os?'g':'a')+paso('2. Materiales',L.length?ent+' de '+L.length+' entregados':'Sin pedidos',!L.length?'':ent>=L.length?'g':'a')+paso('3. Partes',P.length?P.length+(P.length===1?' parte':' partes')+' · '+hsTxt(hs)+' hombre':'Sin partes',hs?'g':ab&&tEtapa(t)==='cu'?'a':'')+paso('4. Paljet',e?c+' de '+e+' entregas cargadas':'Sin entregas para cargar',!e?'':c>=e?'g':'a')+paso('5. Cierre',t.est!=='Abierto'?'Cerrado el '+esc((t.fc||'').slice(0,10)):'Pendiente',t.est!=='Abierto'?'g':'')+'</div>'+
+    '<div class="adcols"><div><div class="hsec" style="margin-top:6px"><span>Materiales</span><span>'+nros.length+(nros.length===1?' pedido':' pedidos')+' · '+L.length+(L.length===1?' artículo':' artículos')+'</span></div>'+
+    (L.length?'<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Pedido</th><th>Artículo</th><th class="n">Cantidad</th><th>Entrega</th><th>Paljet</th></tr></thead><tbody>'+L.map(function(p){return '<tr><td style="white-space:nowrap">'+esc(p.nro)+'</td><td>'+esc(p.n)+(p.corte?'<div class="u">'+esc(p.corte)+'</div>':'')+'</td><td class="n" style="white-space:nowrap">'+fmt(p.q,2)+' '+esc(String(p.u||'').toLowerCase())+'</td><td>'+(p.est==='Pendiente'?'<span class="pill a">Sin entregar</span>':'<span class="pill g">Entregado</span>')+(p.pc?' <span class="pill ln">Provisto por el cliente</span>':'')+'</td><td>'+(p.pc?'<span class="u">No corresponde</span>':pjP(p.nro))+'</td></tr>'}).join('')+'</tbody></table></div>'+
+      '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'+nros.filter(function(k){return PJ[k]&&PJ[k][0]>PJ[k][1]}).map(function(k){return '<button class="btn mini" '+dis+' onclick="marcarPaljet(\''+k+'\',true)">Marcar '+esc(k)+' como cargado a Paljet</button>'}).join('')+'</div>'
+      :'<div class="panel" style="margin-top:8px">Este trabajo no tiene pedidos de materiales.</div>')+'</div>'+
+    '<div><div class="hsec" style="margin-top:6px"><span>Partes y horas</span><span>'+hsTxt(hs)+' hombre · '+Object.keys(dias).length+(Object.keys(dias).length===1?' día':' días')+'</span></div>'+
+    (P.length?'<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Fecha</th><th>Trabajo realizado</th><th class="n">Personal</th><th class="n">Horas</th></tr></thead><tbody>'+P.map(function(p){return '<tr><td style="white-space:nowrap">'+esc(p.f.slice(0,5))+'</td><td>'+esc(p.hecho)+'</td><td class="n">'+((p.om||[]).length+(p.of||[]).length)+'</td><td class="n">'+hsTxt(p.hs)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="panel" style="margin-top:8px">Todavía no tiene partes cargados.</div>')+
+    '<div class="panel" style="margin:10px 0 0;padding:14px 16px"><b>Cierre</b><div class="u" style="margin-top:4px">'+(t.est!=='Abierto'?'El trabajo está cerrado.':falta.length?'Falta '+falta.join(', ')+'.':'El trabajo está en condiciones de cerrarse.')+'</div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec mini" '+dis+' onclick="cerrarTrab(\''+nro+'\','+(ab?'false':'true')+')">'+(ab?'Cerrar el trabajo':'Reabrir el trabajo')+'</button>'+(ab?(tEtapa(t)==='pa'?'<button class="btn sec mini" '+dis+' onclick="etapaTrab(\''+nro+'\',\'En curso\')">Reanudar</button>':'<button class="btn sec mini" '+dis+' onclick="pausar(\''+nro+'\')">Pausar</button>'):'')+'</div></div></div></div>';
+  return h}
+function vHoras(){
+  var D=diasHabiles(8),f=AD.dia&&D.indexOf(AD.dia)>=0?AD.dia:(D[1]||D[0]),L=hsDia(f),q=AD.q,R=L.filter(function(x){return (!AD.solo||x.h<HS_MIN)&&(!q||coincide(q,x.n+' '+cuadDe(x.n)+' '+Object.keys(x.T).join(' ')))}),m=L.filter(function(x){return x.h<HS_MIN}).length,tot=L.reduce(function(a,x){return a+x.h},0);
+  return '<h2>Partes y horas por día</h2><div class="chipsf" role="group" aria-label="Día" style="margin:8px 0 10px">'+D.map(function(d,i){return '<button type="button" class="'+(d===f?'on':'')+'" onclick="AD.dia=\''+d+'\';S.focusQ=false;render()">'+(i===0?'Hoy':diaTxt(d).replace(/^el /,''))+' '+d.slice(0,5)+'</button>'}).join('')+'</div>'+
+    '<div class="summary" style="margin:0 0 12px;grid-template-columns:repeat(3,1fr)">'+kpi(L.length,'Personas con horas cargadas')+kpi(hsTxt(tot),'Horas hombre del día')+kpi(m,'Personas con menos de '+HS_MIN+' horas',m?'lead':'')+'</div>'+
+    '<div class="panel f1 mf" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end"><label style="flex:1;min-width:220px;margin:0">Buscar persona, cuadrilla o trabajo<input type="search" id="adq" value="'+esc(AD.q)+'" oninput="AD.q=this.value;S.focusQ=\'adq\';render()"></label><label class="chk" style="display:flex;align-items:center;gap:8px;font-weight:400;margin:0"><input type="checkbox" style="width:auto" '+(AD.solo?'checked':'')+' onchange="AD.solo=this.checked;S.focusQ=false;render()"> Solo con menos de '+HS_MIN+' horas</label></div>'+
+    '<div class="tbl"><table><thead><tr><th>Persona</th><th>Cuadrilla base</th><th class="n">Horas del día</th><th>Trabajos</th><th>Situación</th></tr></thead><tbody>'+(R.map(function(x){return '<tr><td><b>'+esc(x.n)+'</b></td><td>'+(cuadDe(x.n)?esc(cuadDe(x.n)):'<span class="u">'+(porAdm(x.n)?'Por administración':'Sin cuadrilla')+'</span>')+'</td><td class="n"><b>'+hsTxt(x.h)+'</b></td><td>'+Object.keys(x.T).map(function(k){return '<a href="#" onclick="AD.nro=\''+k+'\';goNav(\'trab\');return false">'+esc(k)+'</a> '+hsTxt(x.T[k])}).join(' · ')+'</td><td>'+(x.h<HS_MIN?'<span class="pill r">Faltan '+hsTxt(HS_MIN-x.h)+'</span>':x.h>12?'<span class="pill a">Más de 12 horas</span>':'<span class="pill g">Completo</span>')+'</td></tr>'}).join('')||'<tr><td colspan="5">'+(L.length?'Ninguna persona coincide con el filtro.':'No hay partes cargados para ese día.')+'</td></tr>')+'</tbody></table></div>'+
+    '<div class="u" style="margin-top:8px">Figuran solo las personas con horas cargadas en algún parte de ese día. Quien no fue cargado en ningún parte no aparece hasta que el sistema tome el fichaje.</div>'}
 /* ---- navegación ---- */
 var FSEC={home:'home',trabs:'trabs',trab:'trabs',parte:'trabs',tnew:'trabs',mis:'mis',nuevo:'mis',mas:'mas',aut:'aut',ocp:'ocp',cuad:'home'};
 function fnav(){
@@ -1651,13 +1711,13 @@ function guardarParte(){
   var body={accion:'parte',tnro:PA.t,por:por,fecha:f,hecho:PA.hecho.trim(),ops:ops.map(function(o){return {n:o.n,h:+o.h,s:o.s}}),fin:PA.fin,obs:PA.obs,cid:nuevoCid()};
   enviarParte(body,function(j){if(sinRed(j)){COLA.push(body);colaG();PD.busy=false;var nt=PA.t;TJ.nro=nt;TJ.tab='par';FT='trab';PA.t='';PD.msg={ok:'Sin señal: el parte quedó guardado en este dispositivo y se envía solo cuando vuelva.'};pick();window.scrollTo(0,0);return}fin(j)})}
 /* ---- administración: resumen por supervisor y usuarios ---- */
-var ADT='res';
-function vAdm(){
+var ADT='cua';
+function vCfg(){
   var T=trabs().filter(function(t){return t.est==='Abierto'&&t.nro!==T_INT}),sinOs=T.filter(function(t){return !t.os}).length,pj=(S.raw&&S.raw.pj)||{},falta=Object.keys(pj).filter(function(n){return pj[n][0]>pj[n][1]}).length,sem=function(p){var d=diasDesde(p.f);return d!=null&&d<7};
   var rows=supervisores().map(function(s){var L=T.filter(function(t){return t.por===s}),pn={};peds().forEach(function(p){if(p.por===s&&p.est==='Pendiente')pn[p.nro]=1});
     return {s:s,ab:L.length,so:L.filter(function(t){return !t.os}).length,sp:L.filter(tSinParte).length,pe:Object.keys(pn).length,hs:partes().filter(function(p){return p.por===s&&sem(p)}).reduce(function(a,p){return a+p.hs},0)}});
   var q=sinAc(UA.q||''),R=rows.filter(function(r){return (!q||sinAc(r.s).indexOf(q)>=0)&&(!UA.solo||r.so||r.sp||r.pe)});
-  var tabs=[['res','Resumen'],['cua','Cuadrillas'],['usu','Usuarios y claves'],['cli','Clientes']],h0='<div class="jtabs" role="tablist" style="max-width:760px;margin-top:0">'+tabs.map(function(x){return '<button type="button" role="tab" aria-selected="'+(ADT===x[0])+'" class="'+(ADT===x[0]?'on':'')+'" onclick="ADT=\''+x[0]+'\';S.focusQ=false;render()">'+x[1]+'</button>'}).join('')+'</div>';
+  var tabs=[['cua','Cuadrillas'],['usu','Usuarios y claves'],['cli','Clientes']],h0='<div class="jtabs" role="tablist" style="max-width:760px;margin-top:0">'+tabs.map(function(x){return '<button type="button" role="tab" aria-selected="'+(ADT===x[0])+'" class="'+(ADT===x[0]?'on':'')+'" onclick="ADT=\''+x[0]+'\';S.focusQ=false;render()">'+x[1]+'</button>'}).join('')+'</div>';
   if(ADT==='cua')return h0+vCuadAdm();
   var h=h0;
   if(ADT==='cli'){h+='<h2>Clientes</h2><div class="u" style="margin-bottom:8px">El cliente nuevo se agrega a la lista de la planilla de insumos y queda disponible para abrir trabajos y cargar entregas.</div>'+(CLN.msg?'<div class="alert'+(CLN.msg.ok?' ok':'')+'" style="margin:8px 0">'+esc(CLN.msg.ok||CLN.msg.err)+'</div>':'')+'<div class="panel f1 mf" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end"><label style="flex:1;min-width:240px;margin:0">Agregar un cliente a la lista<input id="clnn" maxlength="80" placeholder="Nombre del cliente" value="'+esc(CLN.n)+'" oninput="CLN.n=this.value"></label><button class="btn" '+(CLN.busy?'disabled':'')+' onclick="clienteNuevo()">'+(CLN.busy?'Agregando…':'Agregar cliente')+'</button></div>';return h}
