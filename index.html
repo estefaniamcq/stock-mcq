@@ -935,24 +935,30 @@ function vPedidos(){
 var PV='ped', SP={sup:'',a:'',cli:'',sec:'',trab:'',obs:'',keep:[],asg:{}};
 var AF={est:'pend',sup:'',tipo:'',q:''}, AU={est:'pend',tipo:'',q:'',trab:{},no:null,nota:''};
 function auts(){return (S.raw&&S.raw.aut)||[]}
-function autTipo(a){var m=a.mot||'';return /^Sin pedido/i.test(m)?'sp':/de m[aá]s/i.test(m)?'mas':'trab'}
+var ADMN='ADMINISTRACION',RA={},RAT={trab:'',os:'',sup:''};
+function esMcq(c){c=sinAc(c).trim();return c==='MCQ'||c.indexOf('MCQ ')===0}
+function autInt(a){return !!a.aut&&a.sup===ADMN&&/consumo interno/i.test(a.aut)}
+function autNo(a){return /^NO RECONOC/i.test(a.aut||'')}
+function autHist(a){return (a.mot||'').split(' | ').slice(1).filter(function(x){return /^No reconocida/i.test(x)})}
+function autTipo(a){var m=(a.mot||'').split(' | ')[0];return /^Sin pedido/i.test(m)?'sp':/de m[aá]s/i.test(m)?'mas':'trab'}
 var AUTT={sp:'Sin pedido',mas:'Entregó de más',trab:'Pedido sin trabajo'};
 function autTag(a){var t=autTipo(a);return '<span class="atag a'+t+'">'+AUTT[t]+'</span>'}
-function autEst(a){return !a.aut?(a.sup?'Espera a '+a.sup:'Falta asignar supervisor'):/^NO RECONOC/i.test(a.aut)?'No reconocida':'Autorizada'}
+function autEst(a){return !a.aut?(a.sup?'Espera a '+a.sup:'Falta asignar supervisor'):/^NO RECONOC/i.test(a.aut)?'No reconocida':autInt(a)?'Consumo interno':'Autorizada'}
 function autN(){return auts().filter(function(a){return !a.aut&&a.sup&&(!MIS||a.sup===MIS)}).length}
 function setPV(v){if(v===PV)return;if(v==='hist'||PV==='hist'){PF.venc=PF.venc}SP.st=SP.st||{};SP.st[PV]=PD.items;PD.items=SP.st[v]||[];PD.aq='';PD.msg=null;PD.ent=null;PV=v;S.focusQ=false;render();window.scrollTo(0,0)}
-function autPasa(a,F,q){if(F.est==='pend'&&a.aut)return false;if(F.est==='ok'&&(!a.aut||/^NO RECONOC/i.test(a.aut)))return false;if(F.est==='no'&&!/^NO RECONOC/i.test(a.aut||''))return false;
+function autPasa(a,F,q){if(F.est==='pend'&&a.aut)return false;if(F.est==='ok'&&(!a.aut||/^NO RECONOC/i.test(a.aut)||autInt(a)))return false;if(F.est==='int'&&!autInt(a))return false;if(F.est==='no'&&!/^NO RECONOC/i.test(a.aut||''))return false;
   if(F.tipo&&autTipo(a)!==F.tipo)return false;if(F.sup&&a.sup!==F.sup)return false;
   if(q.length){var t=sinAc([a.n,a.cli,a.trab,a.op,a.nro,a.mot,a.sup,a.obs].join(' '));if(!q.every(function(w){return t.indexOf(w)>=0}))return false}return true}
 function autSel(obj,campo,ops,ph){return '<select onchange="'+obj+'.'+campo+'=this.value;S.focusQ=false;render()"><option value="">'+ph+'</option>'+ops.map(function(o){var ar=Array.isArray(o),v=ar?o[0]:o,l=ar?o[1]:o;return '<option value="'+esc(v)+'"'+(v===window[obj][campo]?' selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select>'}
 function enviarSP(){
   var its=PD.items.filter(function(i){return num(i.q)>0});
-  if(!SP.sup||!SP.a.trim()||!SP.cli||!its.length)return pedErr('Complete el supervisor que autoriza, a quién se entrega, el cliente y al menos un artículo con cantidad.');
+  var inte=esMcq(SP.cli),supE=inte?ADMN:SP.sup;
+  if(!supE||!SP.a.trim()||!SP.cli||!its.length)return pedErr('Complete el supervisor que autoriza, a quién se entrega, el cliente y al menos un artículo con cantidad.');
   pedirClave('Registrar entrega sin pedido ('+its.length+(its.length===1?' artículo)':' artículos)'),function(){
   pedBusy();
-  var fin=function(j){claveMala(j);PD.busy=false;if(j.data||j.ped)aplicar(j);if(j.error)PD.msg={err:j.error};else{PD.msg={ok:'Entrega sin pedido registrada: '+its.length+(its.length===1?' artículo':' artículos')+' a '+SP.a+'. Queda a la espera de la autorización de '+SP.sup+'.'};PD.items=[];SP.trab='';SP.obs='';SP.a=''}pick()};
-  if(window.__DATA__){S.raw.aut=auts().concat(its.map(function(i,x){var ar=i.k?artByK(i.k):null;return {row:9100+auts().length+x,f:hoyISO().split('-').reverse().join('/'),n:i.n,q:num(i.q),u:i.u,cli:SP.cli,sec:SP.sec,trab:SP.trab,op:SP.a,est:(i.p!=null?i.p:esHerr(i.k))?'Prestamo':'Entregado SIN autorizacion',nro:'',obs:SP.obs,sup:SP.sup,mot:'Sin pedido',aut:'',faut:''}}));fin({});return}
-  post({accion:'sinpedido',sup:SP.sup,a:SP.a,cliente:SP.cli,sector:SP.sec,trabajo:SP.trab,obs:SP.obs,items:its.map(function(i){return {k:i.k,n:i.n,u:i.u,q:num(i.q),p:i.p!=null?!!i.p:esHerr(i.k)}})},fin);
+  var fin=function(j){claveMala(j);PD.busy=false;if(j.data||j.ped)aplicar(j);if(j.error)PD.msg={err:j.error};else{PD.msg={ok:'Entrega sin pedido registrada: '+its.length+(its.length===1?' artículo':' artículos')+' a '+SP.a+'. '+(inte?'Queda registrada como consumo interno de MCQ, a nombre de administración. No requiere autorización.':'Queda a la espera de la autorización de '+SP.sup+'.')};PD.items=[];SP.trab='';SP.obs='';SP.a=''}pick()};
+  if(window.__DATA__){S.raw.aut=auts().concat(its.map(function(i,x){var ar=i.k?artByK(i.k):null;return {row:9100+auts().length+x,f:hoyISO().split('-').reverse().join('/'),n:i.n,q:num(i.q),u:i.u,cli:SP.cli,sec:SP.sec,trab:SP.trab,op:SP.a,est:(i.p!=null?i.p:esHerr(i.k))?'Prestamo':inte?'Entregado':'Entregado SIN autorizacion',nro:'',obs:SP.obs,sup:supE,mot:'Sin pedido',aut:inte?ADMN+' (consumo interno)':'',faut:inte?ahora():''}}));fin({});return}
+  post({accion:'sinpedido',sup:supE,a:SP.a,cliente:SP.cli,sector:SP.sec,trabajo:SP.trab,obs:SP.obs,items:its.map(function(i){return {k:i.k,n:i.n,u:i.u,q:num(i.q),p:i.p!=null?!!i.p:esHerr(i.k)}})},fin);
   });
 }
 function asignarSup(row){
@@ -960,31 +966,55 @@ function asignarSup(row){
   if(!a||!sup)return pedErr('Elija el supervisor que tiene que autorizar esa entrega.');
   pedirClave('Asignar a '+sup+' la entrega de '+a.n,function(){
   pedBusy();
-  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);PD.msg={ok:'Entrega de '+a.n+' asignada a '+sup+' para que la autorice.'}}pick()};
-  if(window.__DATA__){a.sup=sup;fin({});return}
-  post({accion:'asignar',rapido:1,row:row,n:a.n,sup:sup},function(j){if(!j.error&&!j.data){a.sup=sup;refrescarLuego()}fin(j)});
+  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);PD.msg={ok:esMcq(a.cli)?'Entrega de '+a.n+' registrada como consumo interno de MCQ, a nombre de administración.':'Entrega de '+a.n+' asignada a '+sup+' para que la autorice.'}}pick()};
+  if(window.__DATA__){asgLoc(a,sup);fin({});return}
+  post({accion:'asignar',rapido:1,row:row,n:a.n,sup:sup},function(j){if(!j.error&&!j.data){asgLoc(a,sup);refrescarLuego()}fin(j)});
+  });
+}
+function asgLoc(a,sup,d){d=d||{};
+  if(autNo(a)){a.mot=(a.mot||'Sin pedido')+' | '+a.aut.replace(/^NO RECONOCIDA:\s*/i,'No reconocida por ').replace(/\s+—\s+/,': ');a.aut='';a.faut=''}
+  if(d.trab)a.trab=d.trab;if(d.os)a.os=d.os;
+  if(esMcq(a.cli)){a.sup=ADMN;a.aut=ADMN+' (consumo interno)';a.faut=ahora();if(!/consumo interno/i.test(a.trab||''))a.trab='Consumo interno de MCQ'+(a.trab?': '+a.trab:'');if(/SIN/i.test(a.est))a.est='Entregado'}
+  else a.sup=sup}
+function raDe(a){var r=RA[a.row]||{};return {trab:(r.trab!=null?r.trab:a.trab||'').trim(),os:(r.os!=null?r.os:a.os||'').trim(),sup:esMcq(a.cli)?ADMN:(r.sup!=null?r.sup:a.sup||'')}}
+function raSet(row,c,v){(RA[row]=RA[row]||{})[c]=v}
+function raVis(){var fq=sinAc(AF.q).split(/\s+/).filter(Boolean);return auts().filter(function(a){return autNo(a)&&autPasa(a,AF,fq)})}
+function raTodas(){var L=raVis();L.forEach(function(a){var r=RA[a.row]=RA[a.row]||{};if(RAT.trab.trim())r.trab=RAT.trab.trim();if(RAT.os.trim())r.os=RAT.os.trim();if(RAT.sup)r.sup=RAT.sup});PD.msg=null;S.focusQ=false;render()}
+function reasignar(row){
+  var L=(row?auts().filter(function(x){return x.row===row}):raVis()).filter(autNo);if(!L.length)return;
+  var sinS=L.filter(function(a){return !raDe(a).sup});
+  if(sinS.length)return pedErr('Elija el supervisor para volver a asignar la entrega de '+sinS[0].n+'.');
+  pedirClave(L.length===1?'Volver a asignar la entrega de '+L[0].n:'Volver a asignar '+L.length+' entregas no reconocidas',function(){
+  pedBusy();
+  var its=L.map(function(a){var d=raDe(a);return {row:a.row,n:a.n,sup:d.sup,trab:d.trab,os:d.os}});
+  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);var h=j.hechas!=null?j.hechas:L.length,f=j.fallas||[],it=j.internas||0;
+    PD.msg=f.length?{err:h+' de '+L.length+' asignadas. No se pudieron asignar '+f.length+': '+f.slice(0,3).join(' · ')}:{ok:(h===1?'Entrega asignada nuevamente.':h+' entregas asignadas nuevamente.')+(it?' '+it+' del cliente MCQ quedaron como consumo interno.':'')+(h>it?' Cada supervisor recibe un aviso con las suyas.':'')};
+    L.forEach(function(a){delete RA[a.row]})}pick()};
+  var loc=function(bad){L.forEach(function(a,i){if(!(bad&&bad[a.row]))asgLoc(a,its[i].sup,its[i])})};
+  if(window.__DATA__){loc();fin({});return}
+  post({accion:'asignar',rapido:1,items:its},function(j){if(!j.error&&!j.data){var bad={};(j.fallas||[]).forEach(function(t){var m=/^Fila (\d+)/.exec(t);if(m)bad[m[1]]=1});loc(bad);refrescarLuego()}fin(j)});
   });
 }
 function asgN(){var n=auts().filter(function(a){return !a.aut&&!a.sup&&SP.asg[a.row]}).length,b=document.getElementById('asgall');if(b){b.textContent='Asignar todos los elegidos ('+n+')';b.disabled=!n||PD.busy}return n}
 function setAsg(row,v){SP.asg[row]=v;asgN()}
-function asgTodos(v){if(!v)return;auts().forEach(function(a){if(!a.aut&&!a.sup)SP.asg[a.row]=v});S.focusQ=false;render()}
+function asgTodos(v){if(!v)return;auts().forEach(function(a){if(!a.aut&&!a.sup&&!esMcq(a.cli))SP.asg[a.row]=v});S.focusQ=false;render()}
 function asignarTodos(){
   var L=auts().filter(function(a){return !a.aut&&!a.sup&&SP.asg[a.row]});
   if(!L.length)return pedErr('Elija el supervisor en las entregas que quiere asignar.');
   pedirClave('Asignar '+L.length+' entrega'+(L.length>1?'s':'')+' a su supervisor',function(){
   pedBusy();
   var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);var h=j.hechas!=null?j.hechas:L.length,f=j.fallas||[];PD.msg=f.length?{err:h+' asignada'+(h>1?'s':'')+'. No se pudieron asignar '+f.length+': '+f.slice(0,3).join(' · ')}:{ok:h+' entrega'+(h>1?'s':'')+' asignada'+(h>1?'s':'')+'. Cada supervisor recibe un solo aviso con las suyas.'};SP.asg={}}pick()};
-  if(window.__DATA__){L.forEach(function(a){a.sup=SP.asg[a.row]});fin({});return}
-  post({accion:'asignar',rapido:1,items:L.map(function(a){return {row:a.row,n:a.n,sup:SP.asg[a.row]}})},function(j){if(!j.error&&!j.data){var bad={};(j.fallas||[]).forEach(function(t){var m=/^Fila (\d+)/.exec(t);if(m)bad[m[1]]=1});L.forEach(function(a){if(!bad[a.row])a.sup=SP.asg[a.row]});refrescarLuego()}fin(j)});
+  if(window.__DATA__){L.forEach(function(a){asgLoc(a,SP.asg[a.row])});fin({});return}
+  post({accion:'asignar',rapido:1,items:L.map(function(a){return {row:a.row,n:a.n,sup:SP.asg[a.row]}})},function(j){if(!j.error&&!j.data){var bad={};(j.fallas||[]).forEach(function(t){var m=/^Fila (\d+)/.exec(t);if(m)bad[m[1]]=1});L.forEach(function(a){if(!bad[a.row])asgLoc(a,SP.asg[a.row])});refrescarLuego()}fin(j)});
   });
 }
 function vSinPed(){
   var L=listas(),dis=PD.busy?'disabled':'',sup=supervisores(),h='';
   var opt=function(arr,v,ph){return '<option value="">'+ph+'</option>'+arr.map(function(x){return '<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')};
-  h+='<h2>Entrega sin pedido</h2><div class="panel"><div class="u" style="margin-bottom:12px">Para cuando se entrega algo que ningún supervisor cargó como pedido. Queda asentado en la planilla de insumos y el supervisor elegido lo ve en «Autorizar» para completar el trabajo y dar el visto bueno.</div><div class="form" style="margin-top:0">'+
-    '<label>Supervisor que tiene que autorizar<select onchange="SP.sup=this.value">'+opt(sup,SP.sup,'Seleccione el supervisor')+'</select></label>'+
+  h+='<h2>Entrega sin pedido</h2><div class="panel"><div class="u" style="margin-bottom:12px">Para cuando se entrega algo que ningún supervisor cargó como pedido. Queda asentado en la planilla de insumos y el supervisor elegido lo ve en «Autorizar» para completar el trabajo y dar el visto bueno. Las entregas al cliente MCQ se registran como consumo interno, a nombre de administración, y no requieren autorización.</div><div class="form" style="margin-top:0">'+
+    (esMcq(SP.cli)?'<label>Responsable<input value="Administración (consumo interno de MCQ)" disabled></label>':'<label>Supervisor que tiene que autorizar<select onchange="SP.sup=this.value">'+opt(sup,SP.sup,'Seleccione el supervisor')+'</select></label>')+
     '<label>Entregado a<input list="dl-per" value="'+esc(SP.a)+'" oninput="SP.a=this.value"></label>'+
-    '<label>Cliente<select onchange="SP.cli=this.value">'+opt(clientes(),SP.cli,'Seleccione el cliente')+'</select></label>'+
+    '<label>Cliente<select onchange="SP.cli=this.value;S.focusQ=false;render()">'+opt(clientes(),SP.cli,'Seleccione el cliente')+'</select></label>'+
     '<label>Sector<input list="dl-sec" value="'+esc(SP.sec)+'" oninput="SP.sec=this.value"></label>'+
     '<label class="wide">Trabajo (si no lo sabe, lo completa el supervisor)<input value="'+esc(SP.trab)+'" oninput="SP.trab=this.value"></label></div>';
   var words=PD.aq.toUpperCase().split(/\s+/).filter(Boolean),list=sugs();
@@ -995,26 +1025,32 @@ function vSinPed(){
     PD.items.map(function(it,i){var a=it.k?artByK(it.k):null;return '<tr><td class="nm">'+esc(it.n)+chkPrest('PD.items['+i+'].p=this.checked',it.p!=null?it.p:esHerr(it.k))+'</td><td class="n">'+(a?stockCell(a):'—')+'</td><td class="n"><input id="iq'+i+'" onkeydown="itKey(event,'+i+',\'q\')" class="qty" inputmode="decimal" aria-label="Cantidad entregada" value="'+esc(it.q)+'" oninput="PD.items['+i+'].q=this.value"></td><td>'+unidad(it.u)+'</td><td class="n"><button tabindex="-1" class="btn sec mini" onclick="delItem('+i+')">Quitar</button></td></tr>'}).join('')+'</tbody></table></div>';
   h+='<div class="form"><label class="wide">Observación (opcional)<input value="'+esc(SP.obs)+'" oninput="SP.obs=this.value"></label><div><button class="btn" '+dis+' onclick="enviarSP()">'+(PD.busy?'Registrando…':'Registrar entrega sin pedido')+'</button></div></div></div>';
   if(PV==='sp')return h;h='';
-  var A=auts(),sinSup=A.filter(function(a){return !a.aut&&!a.sup});
+  var A=auts(),sinSup=A.filter(function(a){return !a.aut&&!a.sup});sinSup.forEach(function(a){if(esMcq(a.cli))SP.asg[a.row]=ADMN});
   h+='<h2>Cargadas a mano en la planilla, sin supervisor asignado ('+sinSup.length+')</h2>';
   if(!sinSup.length)h+='<div class="panel">No hay entregas sin pedido esperando que se les asigne supervisor.</div>';
   else h+='<div class="tools pf" style="align-items:center"><select aria-label="Mismo supervisor para todas" onchange="asgTodos(this.value)">'+opt(sup,'','Poner el mismo supervisor a todas')+'</select><button id="asgall" class="btn" '+((PD.busy||!sinSup.some(function(a){return SP.asg[a.row]}))?'disabled':'')+' onclick="asignarTodos()">Asignar todos los elegidos ('+sinSup.filter(function(a){return SP.asg[a.row]}).length+')</button><span class="u">Elija el supervisor en cada fila y asigne todas juntas con una sola clave.</span></div><div class="tbl" style="max-height:none"><table><thead><tr><th>Fecha</th><th>Artículo</th><th class="n">Cantidad</th><th>Entregado a</th><th>Cliente y trabajo</th><th>Supervisor que autoriza</th><th></th></tr></thead><tbody>'+
     sinSup.map(function(a){return '<tr><td>'+esc(a.f)+'<div class="u">Fila '+a.row+'</div></td><td class="nm">'+esc(a.n)+'</td><td class="n"><b>'+fmt(a.q,2)+'</b> '+unidad(a.u)+'</td><td>'+corto(a.op)+'</td><td style="white-space:normal">'+esc(a.cli)+(a.trab?'<div class="u">'+esc(a.trab)+'</div>':'<div class="u">Sin trabajo</div>')+'</td>'+
-      '<td><select onchange="setAsg('+a.row+',this.value)">'+opt(sup,SP.asg[a.row]||'','Seleccione')+'</select></td><td class="n"><button class="btn mini" '+dis+' onclick="asignarSup('+a.row+')">Asignar</button></td></tr>'}).join('')+'</tbody></table></div>';
+      '<td>'+(esMcq(a.cli)?'Administración<div class="u">Consumo interno</div>':'<select onchange="setAsg('+a.row+',this.value)">'+opt(sup,SP.asg[a.row]||'','Seleccione')+'</select>')+'</td><td class="n"><button class="btn mini" '+dis+' onclick="asignarSup('+a.row+')">Asignar</button></td></tr>'}).join('')+'</tbody></table></div>';
   // seguimiento
-  var con=A.filter(function(a){return a.sup||a.aut}),cu={pend:0,ok:0,no:0};con.forEach(function(a){cu[!a.aut?'pend':/^NO RECONOC/i.test(a.aut)?'no':'ok']++});
+  var con=A.filter(function(a){return a.sup||a.aut}),cu={pend:0,ok:0,no:0,int:0};con.forEach(function(a){cu[!a.aut?'pend':/^NO RECONOC/i.test(a.aut)?'no':autInt(a)?'int':'ok']++});
   var us={};con.forEach(function(a){if(a.sup)us[a.sup]=1});
   var fq=sinAc(AF.q).split(/\s+/).filter(Boolean),V=con.filter(function(a){return autPasa(a,AF,fq)});
   var segb=function(v,l){return '<button class="'+(AF.est===v?'on':'')+'" onclick="AF.est=\''+v+'\';S.focusQ=false;render()">'+l+'</button>'};
-  h+='<h2>Seguimiento de autorizaciones</h2><div class="tools pf" style="margin-top:0"><div class="seg">'+segb('pend','Esperando ('+cu.pend+')')+segb('ok','Autorizadas ('+cu.ok+')')+segb('no','No reconocidas ('+cu.no+')')+segb('','Todas ('+con.length+')')+'</div>'+
+  h+='<h2>Seguimiento de autorizaciones</h2><div class="tools pf" style="margin-top:0"><div class="seg">'+segb('pend','Esperando ('+cu.pend+')')+segb('ok','Autorizadas ('+cu.ok+')')+segb('no','No reconocidas ('+cu.no+')')+segb('int','Consumo interno ('+cu.int+')')+segb('','Todas ('+con.length+')')+'</div>'+
     autSel('AF','sup',Object.keys(us).sort(),'Todos los supervisores')+autSel('AF','tipo',[['sp','Sin pedido'],['mas','Entregó de más'],['trab','Pedido sin trabajo']],'Todos los motivos')+
     '<input type="search" id="afq" placeholder="Buscar artículo, cliente o persona" value="'+esc(AF.q)+'" oninput="AF.q=this.value;S.focusQ=\'afq\';render()">'+
     ((AF.sup||AF.tipo||AF.q)?'<button class="btn sec mini" onclick="AF.sup=AF.tipo=AF.q=\'\';S.focusQ=false;render()">Quitar filtros</button>':'')+'</div>';
+  var VN=V.filter(autNo),ipt=function(row,c,v,ph,w){return '<input style="'+w+'" aria-label="'+ph+'" placeholder="'+ph+'" value="'+esc(v)+'" oninput="raSet('+row+',\''+c+'\',this.value)">'};
+  if(VN.length>1)h+='<div class="panel" style="margin:0 0 10px;padding:12px 14px"><b>Volver a asignar las '+VN.length+' entregas no reconocidas de la lista</b><div class="u" style="margin:2px 0 8px">Complete lo que corresponda y aplíquelo a todas; después puede ajustar cada fila antes de enviar.</div><div class="tools pf" style="margin:0;align-items:center">'+
+    '<input style="flex:1 1 240px;min-width:180px" aria-label="Trabajo para todas" placeholder="Trabajo para todas" value="'+esc(RAT.trab)+'" oninput="RAT.trab=this.value"><input style="flex:0 0 150px;width:150px" aria-label="Orden de servicio para todas" placeholder="Orden de servicio" value="'+esc(RAT.os)+'" oninput="RAT.os=this.value">'+
+    '<select aria-label="Supervisor para todas" onchange="RAT.sup=this.value">'+opt(sup,RAT.sup,'Mismo supervisor que antes')+'</select><button class="btn sec" onclick="raTodas()">Aplicar a todas</button><button class="btn" '+dis+' onclick="reasignar(0)">Volver a asignar las '+VN.length+'</button></div></div>';
   if(!V.length)h+='<div class="panel">'+(con.length?'Ninguna entrega coincide con los filtros.':'Todavía no hay entregas enviadas a autorizar.')+'</div>';
   else h+='<div class="tbl" style="max-height:520px"><table><thead><tr><th>Fecha</th><th>Motivo</th><th>Artículo</th><th class="n">Cantidad</th><th>Entregado a</th><th>Cliente y trabajo</th><th>Supervisor</th><th>Estado</th></tr></thead><tbody>'+
-    V.slice().reverse().map(function(a){var no=/^NO RECONOC/i.test(a.aut||'');return '<tr class="'+(no?'st-r':a.aut?'st-g':'st-a')+'"><td>'+esc(a.f)+'</td><td style="white-space:normal">'+autTag(a)+(a.nro?'<div class="u">Pedido '+esc(a.nro)+'</div>':'')+(autTipo(a)==='mas'?'<div class="u">'+esc(a.mot.split(' | ')[0])+'</div>':'')+'</td><td class="nm">'+esc(a.n)+'</td><td class="n"><b>'+fmt(a.q,2)+'</b> '+unidad(a.u)+'</td><td>'+corto(a.op)+'</td><td style="white-space:normal">'+esc(a.cli)+(a.trab?'<div class="u">'+esc(a.trab)+'</div>':'')+'</td><td>'+corto(a.sup)+'</td>'+
-      '<td style="white-space:normal">'+(!a.aut?'<span class="pill a">Esperando</span>':no?'<span class="pill r">No reconocida</span><div class="u">'+esc(a.aut.replace(/^NO RECONOCIDA:\s*/i,''))+'</div>':'<span class="pill g">Autorizada</span>')+(a.faut?'<div class="u">'+esc(a.faut)+'</div>':'')+'</td></tr>'}).join('')+'</tbody></table></div>';
-  h+='<div class="note"><p>Van a autorización: lo entregado sin pedido (también lo que se escribe directo en la hoja INSUMOS con estado «Entregado» y sin número de pedido), lo entregado de más respecto del pedido y los pedidos entregados sin trabajo.</p><p>Los préstamos de herramientas escritos a mano en la planilla no piden autorización.</p></div>';
+    V.slice().reverse().map(function(a){var no=/^NO RECONOC/i.test(a.aut||''),d=no?raDe(a):null,hi=autHist(a);return '<tr class="'+(no?'st-r':a.aut?'st-g':'st-a')+'"><td>'+esc(a.f)+'</td><td style="white-space:normal">'+autTag(a)+(a.nro?'<div class="u">Pedido '+esc(a.nro)+'</div>':'')+(autTipo(a)==='mas'?'<div class="u">'+esc(a.mot.split(' | ')[0])+'</div>':'')+'</td><td class="nm">'+esc(a.n)+'</td><td class="n"><b>'+fmt(a.q,2)+'</b> '+unidad(a.u)+'</td><td>'+corto(a.op)+'</td><td style="white-space:normal">'+esc(a.cli)+(a.trab?'<div class="u">'+esc(a.trab)+'</div>':'')+(a.os?'<div class="u">OS '+esc(a.os)+'</div>':'')+'</td><td>'+(a.sup===ADMN?'Administración':corto(a.sup))+'</td>'+
+      '<td style="white-space:normal">'+(!a.aut?'<span class="pill a">Esperando</span>'+(hi.length?'<div class="u">Asignada nuevamente. '+esc(hi[hi.length-1])+'</div>':''):no?'<span class="pill r">No reconocida</span><div class="u">'+esc(a.aut.replace(/^NO RECONOCIDA:\s*/i,''))+'</div>':autInt(a)?'<span class="pill g">Consumo interno</span><div class="u">Registrada por administración. No requiere autorización.</div>':'<span class="pill g">Autorizada</span>')+(a.faut?'<div class="u">'+esc(a.faut)+'</div>':'')+'</td></tr>'+
+      (no?'<tr class="st-r"><td></td><td colspan="7" style="white-space:normal;padding-top:0"><div class="tools pf" style="margin:0;align-items:center"><b style="font-size:13px">Volver a asignar</b>'+ipt(a.row,'trab',d.trab,'Trabajo','flex:1 1 240px;min-width:180px')+ipt(a.row,'os',d.os,'Orden de servicio','flex:0 0 150px;width:150px')+
+        (esMcq(a.cli)?'<span class="u">Administración (consumo interno)</span>':'<select aria-label="Supervisor" onchange="raSet('+a.row+',\'sup\',this.value)">'+opt(sup,d.sup,'Seleccione el supervisor')+'</select>')+'<button class="btn mini" '+dis+' onclick="reasignar('+a.row+')">Volver a asignar</button></div></td></tr>':'')}).join('')+'</tbody></table></div>';
+  h+='<div class="note"><p>Van a autorización: lo entregado sin pedido (también lo que se escribe directo en la hoja INSUMOS con estado «Entregado» y sin número de pedido), lo entregado de más respecto del pedido y los pedidos entregados sin trabajo.</p><p>Las entregas no reconocidas vuelven a pañol: se completa el trabajo y la orden de servicio, y se asignan nuevamente al mismo supervisor o a otro. Lo que indicó el supervisor queda registrado.</p><p>Las entregas al cliente MCQ no requieren autorización: quedan a nombre de administración como consumo interno.</p><p>Los préstamos de herramientas escritos a mano en la planilla no piden autorización.</p></div>';
   return h;
 }
 function autResolver(row,ok){
@@ -1045,7 +1081,7 @@ function vAut(){
   V.slice().reverse().forEach(function(a){var t=autTipo(a),no=/^NO RECONOC/i.test(a.aut||''),dis=PD.busy?'disabled':'';
     h+='<div class="panel mp f1 '+(!a.aut?'st-a':no?'st-r':'st-g')+'" style="margin-top:10px">'+autTag(a)+'<h2 style="margin:8px 0 4px;font-size:17px">'+esc(a.n)+'</h2><div style="font-size:15px"><b>'+fmt(a.q,2)+'</b> '+unidad(a.u)+'</div>'+
       '<div class="u" style="margin-top:6px">'+['Entregado el '+a.f,a.op?'a '+a.op:'',a.cli,a.sec].filter(Boolean).map(esc).join(' · ')+(a.nro?' · Pedido '+esc(a.nro):'')+'</div>'+
-      (t==='mas'?'<div class="cortel" style="margin-top:6px">'+esc(a.mot.split(' | ')[0])+'</div>':'')+(a.obs?'<div class="u" style="margin-top:4px">Observación de pañol: '+esc(a.obs)+'</div>':'');
+      (t==='mas'?'<div class="cortel" style="margin-top:6px">'+esc(a.mot.split(' | ')[0])+'</div>':'')+(a.os?'<div class="u" style="margin-top:4px">Orden de servicio: '+esc(a.os)+'</div>':'')+(a.obs?'<div class="u" style="margin-top:4px">Observación de pañol: '+esc(a.obs)+'</div>':'')+(!a.aut&&autHist(a).length?'<div class="cortel" style="margin-top:6px">Pañol la asignó nuevamente con el detalle revisado. '+esc(autHist(a).slice(-1)[0])+'</div>':'');
     if(a.aut){h+='<div style="margin-top:10px"><b>'+(no?'No reconocida':'Autorizada')+'</b> <span class="u">'+esc(a.faut)+(no?' · '+esc(a.aut.replace(/^NO RECONOCIDA:\s*[^—]*—\s*/i,'')):'')+'</span></div>'+(a.trab?'<div class="u">Trabajo: '+esc(a.trab)+'</div>':'')+'</div>';return}
     h+='<label>Trabajo'+(a.trab?'':' (pañol no lo completó)')+'<input id="at'+a.row+'" value="'+esc(AU.trab[a.row]!=null?AU.trab[a.row]:a.trab||'')+'" placeholder="¿Para qué trabajo fue?" oninput="AU.trab['+a.row+']=this.value"></label>';
     if(AU.no===a.row)h+='<label>¿Por qué no la reconoce?<input id="an'+a.row+'" value="'+esc(AU.nota)+'" oninput="AU.nota=this.value"></label><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" '+dis+' onclick="autResolver('+a.row+',false)">'+(PD.busy?'Enviando…':'Confirmar que no la reconozco')+'</button><button class="btn sec" onclick="AU.no=null;S.focusQ=false;render()">Volver</button></div>';
