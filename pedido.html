@@ -1923,6 +1923,13 @@ modo();if(FORM){try{PD.por=localStorage.getItem('mcq_por')||''}catch(e){}}sesApl
 document.getElementById('refresh').onclick=function(){load(true)};
 load(false);
 setInterval(function(){load(false)},300000);
+/* Versión publicada: si hay una más nueva que la que quedó guardada en el navegador, la página se recarga sola. */
+var BUILD='202612282131';
+function verNueva(){if(BUILD==='dev'||location.protocol==='file:')return;
+  var a=document.activeElement;if(PD.busy||document.querySelector('.kov')||(PD.items&&PD.items.length)||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.value))return;
+  fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/var BUILD='([^']+)'/.exec(t);if(!m||m[1]==='dev'||m[1]===BUILD)return;
+    var u=new URL(location.href);if(u.searchParams.get('v')===m[1])return;u.searchParams.set('v',m[1]);location.replace(u.toString())}).catch(function(){})}
+verNueva();setInterval(verNueva,180000);
 </script>
 </body>
 </html>
