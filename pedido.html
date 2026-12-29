@@ -260,6 +260,7 @@ kbd{font:600 11px ui-monospace,Menlo,monospace;border:1px solid currentColor;bor
 .mokeys{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12.5px;color:var(--text2)}.mokeys kbd{font:inherit;font-size:11.5px;font-weight:700;color:var(--ink);background:var(--rule2);border:1px solid var(--rule);border-bottom-width:2px;border-radius:4px;padding:1px 6px}
 .f2c{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.btn.sec.big{margin-top:10px}
 @media(max-width:900px){.mogrid{grid-template-columns:1fr}.mostick{position:static}.f2c{grid-template-columns:1fr}}
+.mogrp{margin-bottom:10px}.mogh{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;cursor:pointer}.mogh:hover{background:var(--rule2)}.mogh.sel,.mogh:focus{outline:2px solid var(--ink);outline-offset:1px}.mogh .car{width:16px;font-size:13px;color:var(--text2)}.mogh b{font-size:16px}.mogh .m{font-size:13px;color:var(--text2)}.mogh .ps{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.mogh .pill,.mocard .pill{margin:0}.mogrp .mocards{margin:8px 0 4px 28px}
 </style>
 </head>
 <body>
@@ -859,7 +860,7 @@ function vForm(){
   return h;
 }
 /* ===== Mostrador de pañol: entrega por trabajo ===== */
-var MO={q:'',filt:'pend',u:null,a:'',qs:{},done:null,sel:0,sup:'',cli:'',trab:'',int:''};
+var MO={q:'',filt:'pend',u:null,a:'',qs:{},done:null,sel:0,sup:'',cli:'',trab:'',int:'',ab:{}};
 function moPend(u){return peds().filter(function(p){return p.est==='Pendiente'&&(u.tipo==='t'?p.t===u.nro:u.tipo==='p'?p.nro===u.nro:false)})}
 function moUnits(){
   var U=trabs().filter(function(t){return t.est==='Abierto'}).map(function(t){var P=peds().filter(function(p){return p.t===t.nro&&p.est!=='Anulado'});
@@ -870,15 +871,21 @@ function moUnits(){
 function moVis(){var w=sinAc(MO.q).split(/\s+/).filter(Boolean);return moUnits().filter(function(u){
   if(w.length){var t=sinAc([u.nro,u.os?'OS '+u.os:'',u.cli,u.tit,u.sup,u.ret,u.peds,(cuads()[u.sup]||[]).join(' ')].join(' '));return w.every(function(x){return t.indexOf(x)>=0})}
   return MO.filt==='all'?true:(u.pend>0||u.int)})}
+function moGrupos(){var V=moVis(),G={},ord=[];V.forEach(function(u){var c=u.int?'MCQ · Consumo interno':u.cli;if(!G[c]){G[c]={cli:c,int:u.int,us:[],pend:0,prio:false};ord.push(c)}G[c].us.push(u);G[c].pend+=u.pend;if(u.prio)G[c].prio=true});
+  return ord.map(function(c){return G[c]}).sort(function(a,b){return (a.int?1:0)-(b.int?1:0)||(b.prio?1:0)-(a.prio?1:0)||(b.pend>0?1:0)-(a.pend>0?1:0)||a.cli.localeCompare(b.cli)})}
+function moAbierto(g,n){if(MO.q.trim())return true;if(MO.ab[g.cli]!=null)return !!MO.ab[g.cli];return n<=3}
+function moFilas(){var G=moGrupos(),R=[];G.forEach(function(g){R.push({g:g});if(moAbierto(g,G.length))g.us.forEach(function(u){R.push({u:u})})});return R}
+function moTogI(i){var G=moGrupos(),g=G[i];if(!g)return;MO.ab[g.cli]=moAbierto(g,G.length)?0:1;S.focusQ=false;render()}
 function moU(){if(!MO.u)return null;if(MO.u.tipo==='st')return MO.u;return moUnits().filter(function(u){return u.tipo===MO.u.tipo&&u.nro===MO.u.nro})[0]||MO.u}
 function moAbrir(tipo,nro){MO.u={tipo:tipo,nro:nro};MO.qs={};MO.done=null;MO.sup='';MO.cli='';MO.trab='';MO.int='';PD.items=[];PD.aq='';PD.msg=null;
   var u=moU(),L=u.tipo==='st'?[]:moPend(u);L.forEach(function(p){MO.qs[p.id]=String(p.q)});
   var r=L.length&&L[0].ret?L[0].ret:'';MO.a=r||'';S.focusQ=L.length?'lq0':'pq';render()}
 function moVolver(){MO.u=null;MO.done=null;PD.items=[];PD.aq='';PD.msg=null;S.focusQ='mq';render()}
-function moSet(v){MO.q=v;MO.sel=0;S.focusQ='mq';render()}
-function moKey(e){var V=moVis();
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!V.length)return;MO.sel=(MO.sel+(e.key==='ArrowDown'?1:V.length-1))%V.length;S.focusQ='mq';render();return}
-  if(e.key==='Enter'){e.preventDefault();var u=V[Math.min(MO.sel,V.length-1)];if(u)moAbrir(u.tipo,u.nro)}}
+function moSet(v){MO.q=v;MO.sel=0;if(v.trim()){var R=moFilas();for(var i=0;i<R.length;i++)if(R[i].u){MO.sel=i;break}}S.focusQ='mq';render()}
+function moKey(e){var V=moFilas();
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!V.length)return;MO.sel=(Math.min(MO.sel,V.length-1)+(e.key==='ArrowDown'?1:V.length-1))%V.length;S.focusQ='mq';render();return}
+  if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&!MO.q){var f=V[Math.min(MO.sel,V.length-1)];if(f&&f.g){e.preventDefault();MO.ab[f.g.cli]=e.key==='ArrowRight'?1:0;S.focusQ='mq';render()}return}
+  if(e.key==='Enter'){e.preventDefault();var r=V[Math.min(MO.sel,V.length-1)];if(!r)return;if(r.u)moAbrir(r.u.tipo,r.u.nro);else{var c=r.g.cli,G=moGrupos();MO.ab[c]=moAbierto(r.g,G.length)?0:1;S.focusQ='mq';render()}}}
 function moLq(e,i,n){if(e.key==='Enter'){e.preventDefault();var s=document.getElementById(i+1<n?'lq'+(i+1):'pq');if(s){s.focus();if(s.select)s.select()}}}
 function moRe(){setTimeout(function(){if(PD.busy||document.querySelector('.kov'))return;var a=document.activeElement;S.focusQ=a&&a.id&&/^(lq|iq|pq|ma)/.test(a.id)?a.id:false;render()},0)}
 function moStep(id,d){MO.qs[id]=String(Math.max((num(MO.qs[id])||0)+d,0));S.focusQ=false;render()}
@@ -889,11 +896,11 @@ function moReg(){
   var u=moU();if(!u||PD.busy)return;
   var L=u.tipo==='st'?[]:moPend(u),lin=[],ext=PD.items.filter(function(i){return num(i.q)>0});
   L.forEach(function(p){var q=num(MO.qs[p.id]);if(q>0)lin.push({id:p.id,q:q,n:p.n,u:p.u,pq:num(p.q)||0})});
-  if(!MO.a.trim())return pedErr('Indique quién retira.');
+  if(!MO.a.trim())return pedErr('Indique la persona que retira.');
   if(!lin.length&&!ext.length)return pedErr('Indique al menos un artículo con cantidad.');
   var cli=u.tipo==='st'?MO.cli:u.cli,inte=u.int||esMcq(cli),sup=u.tipo==='st'?MO.sup:u.sup;
-  if(u.tipo==='st'&&(!cli||(!inte&&!sup)))return pedErr('Para una entrega sin trabajo, indique el cliente y el supervisor que la autoriza.');
-  pedirClave('Registrar la entrega a '+MO.a,function(){
+  if(u.tipo==='st'&&(!cli||(!inte&&!sup)))return pedErr('Para registrar una entrega sin trabajo asociado, indique el cliente y el supervisor que autoriza.');
+  pedirClave('Registrar entrega · '+MO.a,function(){
   pedBusy();
   var cuerpo={accion:'mostrador',rapido:1,a:MO.a,tnro:u.tipo==='t'?u.nro:'',pnro:u.tipo==='p'?u.nro:'',sup:sup,cliente:cli,trabajo:u.int?MO.int:MO.trab,lineas:lin.map(function(l){return {id:l.id,q:l.q,n:l.n}}),extras:ext.map(function(i){return {k:i.k,n:i.n,u:i.u,q:num(i.q),p:i.p!=null?!!i.p:esHerr(i.k),libre:!i.k}})};
   var fin=function(j){claveMala(j);PD.busy=false;if(j.error){PD.msg={err:j.error};return pick()}
@@ -912,46 +919,50 @@ function vMos(){
   if(m&&m.err)h+='<div class="alert"><b>No se registró la entrega.</b> '+esc(m.err)+'</div>';
   if(MO.done){var d=MO.done,pl=function(c,t){return '<span class="pill '+c+'">'+t+'</span>'};
     h+='<div class="mohead"><div><div class="u">'+esc([d.u.tipo==='st'?'Sin trabajo':d.u.nro,d.os?'OS '+d.os:'',d.u.sup?String(d.u.sup).split(' ')[0]:''].filter(Boolean).join(' · '))+'</div><h2>Entrega registrada</h2></div></div>'+
-      '<div class="alert ok"><b>'+(d.lin.length+d.ext.length)+(d.lin.length+d.ext.length===1?' artículo entregado':' artículos entregados')+' a '+esc(d.a)+'.</b> '+(d.inte?'Registrado como consumo interno de MCQ.':d.os?'Cargado en insumos con la orden '+esc(d.os)+'.':'Cargado en insumos. La orden se completa cuando se cargue en el trabajo.')+(d.ext.length&&!d.inte?' Lo entregado fuera del pedido quedó a la espera de la autorización de '+esc(d.sup)+'.':'')+'</div>'+
+      '<div class="alert ok"><b>'+(d.lin.length+d.ext.length)+(d.lin.length+d.ext.length===1?' artículo entregado':' artículos entregados')+' a '+esc(d.a)+'.</b> '+(d.inte?'Registrada como consumo interno de MCQ.':d.os?'Registrada en la planilla de insumos con la orden de servicio '+esc(d.os)+'.':'Registrada en la planilla de insumos. La orden de servicio se completará cuando se asigne al trabajo.')+(d.ext.length&&!d.inte?' Los artículos adicionales quedaron pendientes de autorización de '+esc(d.sup)+'.':'')+'</div>'+
       (d.fallas.length?'<div class="alert"><b>No se pudieron entregar '+d.fallas.length+':</b> '+esc(d.fallas.slice(0,4).join(' · '))+'</div>':'')+'<div class="mogrid"><div>';
-    if(d.lin.length)h+='<div class="mosec"><span>Del pedido</span><span>'+d.lin.length+'</span></div>'+d.lin.map(function(l){return '<div class="moln"><div class="a">'+esc(l.n)+'<span>'+fmt(l.q,2)+' '+esc(String(l.u).toLowerCase())+(l.q<l.pq?' de '+fmt(l.pq,2)+' · quedan '+fmt(l.pq-l.q,2)+' pendientes':l.q>l.pq?' · se pidieron '+fmt(l.pq,2):' · completo')+'</span></div>'+(l.q<l.pq?pl('a','Parcial'):l.q>l.pq?pl('r','Entregó de más'):pl('g','Entregado'))+'</div>'}).join('');
-    if(d.ext.length)h+='<div class="mosec"><span>Fuera del pedido</span><span>'+d.ext.length+'</span></div>'+d.ext.map(function(i){return '<div class="moln'+(d.inte||i.p?'':' x')+'"><div class="a">'+esc(i.n)+'<span>'+fmt(i.q,2)+' '+esc(String(i.u).toLowerCase())+'</span></div>'+(i.p?pl('a','Préstamo'):d.inte?pl('g','Consumo interno'):pl('r','Para autorizar'))+'</div>'}).join('');
-    h+='</div><div><button class="btn big" id="mfin" style="margin-top:0" onclick="moVolver()">Volver al mostrador</button>'+(d.u.tipo!=='st'?'<button class="btn sec big" onclick="moOtra()">Entregar a otra persona en este trabajo</button>':'')+moAyuda([['Enter','Volver al mostrador']])+'</div></div>';
+    if(d.lin.length)h+='<div class="mosec"><span>Artículos del pedido</span><span>'+d.lin.length+'</span></div>'+d.lin.map(function(l){return '<div class="moln"><div class="a">'+esc(l.n)+'<span>'+fmt(l.q,2)+' '+esc(String(l.u).toLowerCase())+(l.q<l.pq?' de '+fmt(l.pq,2)+' · Pendiente: '+fmt(l.pq-l.q,2):l.q>l.pq?' · Pedido: '+fmt(l.pq,2):' · Entrega completa')+'</span></div>'+(l.q<l.pq?pl('a','Entrega parcial'):l.q>l.pq?pl('r','Excede lo pedido'):pl('g','Entregado'))+'</div>'}).join('');
+    if(d.ext.length)h+='<div class="mosec"><span>Artículos adicionales</span><span>'+d.ext.length+'</span></div>'+d.ext.map(function(i){return '<div class="moln'+(d.inte||i.p?'':' x')+'"><div class="a">'+esc(i.n)+'<span>'+fmt(i.q,2)+' '+esc(String(i.u).toLowerCase())+'</span></div>'+(i.p?pl('a','Préstamo'):d.inte?pl('g','Consumo interno'):pl('r','Pendiente de autorización'))+'</div>'}).join('');
+    h+='</div><div><button class="btn big" id="mfin" style="margin-top:0" onclick="moVolver()">Volver al mostrador</button>'+(d.u.tipo!=='st'?'<button class="btn sec big" onclick="moOtra()">Registrar otra entrega para este trabajo</button>':'')+moAyuda([['Enter','Volver al mostrador']])+'</div></div>';
     return h}
-  if(!MO.u){var U=moUnits(),V=moVis(),np=U.filter(function(u){return u.pend>0}).length;if(MO.sel>=V.length)MO.sel=0;
-    h+='<div class="mohead"><div><h2>Mostrador</h2><div class="u">Elija el trabajo para el que se retira material. Se entrega lo pedido y, en la misma pantalla, lo que se lleve de más.</div></div></div>'+
-      '<div class="tools pf" style="margin-top:10px"><input type="search" id="mq" style="flex:1 1 320px" placeholder="Buscar operario, cliente, trabajo, pedido u orden" autocomplete="off" value="'+esc(MO.q)+'" oninput="moSet(this.value)" onkeydown="moKey(event)">'+
-      '<div class="seg"><button class="'+(MO.filt==='pend'?'on':'')+'" onclick="MO.filt=\'pend\';MO.sel=0;S.focusQ=false;render()">Con material pendiente ('+np+')</button><button class="'+(MO.filt==='all'?'on':'')+'" onclick="MO.filt=\'all\';MO.sel=0;S.focusQ=false;render()">Todos los abiertos ('+U.length+')</button></div>'+
-      '<button class="btn sec" onclick="moAbrir(\'st\',\'\')">Entrega sin trabajo</button></div>';
-    if(!V.length)h+='<div class="panel">'+(MO.q?'Ningún trabajo abierto ni pedido pendiente coincide con la búsqueda. Si no existe, registre una entrega sin trabajo.':'No hay trabajos con material pendiente de entrega.')+'</div>';
-    else h+='<div class="mocards">'+V.map(function(u,i){return '<button class="mocard'+(i===MO.sel?' sel':'')+(u.int?' n':u.pend?'':' g')+'" data-row onclick="moAbrir(\''+u.tipo+'\',\''+u.nro+'\')"><span class="t">'+esc([u.int?'Consumo interno':u.nro,u.os?'OS '+u.os:(u.int?'':'sin orden'),u.sup&&!u.int?String(u.sup).split(' ')[0]:''].filter(Boolean).join(' · '))+'</span><b>'+esc(u.cli)+' · '+esc(String(u.tit).slice(0,70))+'</b>'+
-        '<span class="m">'+(u.int?'Queda a nombre de administración':u.tipo==='p'?'Pedido sin trabajo asociado · '+u.tot+(u.tot===1?' artículo':' artículos'):u.tot?u.tot+(u.tot===1?' artículo pedido':' artículos pedidos')+' · '+(u.tot-u.pend)+' entregados':'Sin pedido de materiales')+'</span>'+
-        '<span class="ps">'+(u.pend?'<span class="pill a">'+u.pend+' para entregar</span>':u.int?'':'<span class="pill g">Sin pendientes</span>')+(u.prio?'<span class="pill r">Prioridad alta</span>':'')+'</span></button>'}).join('')+'</div>';
-    return h+moAyuda([['/','Buscar'],['↑ ↓','Elegir'],['Enter','Abrir'],['F8','Entrega sin trabajo']])}
+  if(!MO.u){var U=moUnits(),G=moGrupos(),R=moFilas(),np=U.filter(function(u){return u.pend>0}).length,ri=-1;if(MO.sel>=R.length)MO.sel=0;
+    var pl2=function(n){return n+(n===1?' artículo pendiente de entrega':' artículos pendientes de entrega')};
+    h+='<div class="mohead"><div><div class="u" style="font-size:14px">Seleccione el trabajo para registrar la entrega de los artículos pedidos y de los artículos adicionales.</div></div></div>'+
+      '<div class="tools pf" style="margin-top:10px"><input type="search" id="mq" style="flex:1 1 320px" placeholder="Buscar por persona que retira, cliente, trabajo, pedido u orden de servicio" autocomplete="off" value="'+esc(MO.q)+'" oninput="moSet(this.value)" onkeydown="moKey(event)">'+
+      '<div class="seg"><button class="'+(MO.filt==='pend'?'on':'')+'" onclick="MO.filt=\'pend\';MO.sel=0;S.focusQ=false;render()">Con entregas pendientes ('+np+')</button><button class="'+(MO.filt==='all'?'on':'')+'" onclick="MO.filt=\'all\';MO.sel=0;S.focusQ=false;render()">Todos los trabajos abiertos ('+U.length+')</button></div>'+
+      '<button class="btn sec" onclick="moAbrir(\'st\',\'\')">Entrega sin trabajo asociado</button></div>';
+    if(!G.length)h+='<div class="panel">'+(MO.q?'No se encontraron trabajos abiertos ni pedidos pendientes que coincidan con la búsqueda. Si el trabajo aún no fue dado de alta, registre una entrega sin trabajo asociado.':'No hay trabajos con entregas pendientes.')+'</div>';
+    else h+=G.map(function(g,gi){ri++;var ab=moAbierto(g,G.length),sel=ri===MO.sel;
+      var hh='<div class="mogrp"><button class="mogh'+(sel?' sel':'')+'" data-row aria-expanded="'+(ab?'true':'false')+'" onclick="moTogI('+gi+')"><span class="car">'+(ab?'▾':'▸')+'</span><b>'+esc(g.cli)+'</b><span class="m">'+(g.int?'Registro a cargo de administración':g.us.length+(g.us.length===1?' trabajo':' trabajos'))+'</span><span class="ps">'+(g.pend?'<span class="pill a">'+pl2(g.pend)+'</span>':g.int?'':'<span class="pill g">Entregas completas</span>')+(g.prio?'<span class="pill r">Prioridad alta</span>':'')+'</span></button>';
+      if(ab)hh+='<div class="mocards">'+g.us.map(function(u){ri++;return '<button class="mocard'+(ri===MO.sel?' sel':'')+(u.int?' n':u.pend?'':' g')+'" data-row onclick="moAbrir(\''+u.tipo+'\',\''+u.nro+'\')"><span class="t">'+esc([u.int?'Consumo interno':u.tipo==='p'?'Pedido '+u.nro:'Trabajo '+u.nro,u.int?'':(u.os?'Orden de servicio '+u.os:'Sin orden de servicio'),u.sup&&!u.int?'Supervisor: '+String(u.sup).split(' ')[0]:''].filter(Boolean).join(' · '))+'</span><b>'+esc(String(u.tit).slice(0,80))+'</b>'+
+        '<span class="m">'+(u.int?'Taller, limpieza y uso general':u.tipo==='p'?'Pedido sin trabajo asociado · '+u.tot+(u.tot===1?' artículo':' artículos'):u.tot?u.tot+(u.tot===1?' artículo pedido':' artículos pedidos')+' · '+(u.tot-u.pend)+(u.tot-u.pend===1?' entregado':' entregados'):'Sin pedido de materiales')+'</span>'+
+        '<span class="ps">'+(u.pend?'<span class="pill a">'+pl2(u.pend)+'</span>':u.int?'':'<span class="pill g">Entrega completa</span>')+(u.prio?'<span class="pill r">Prioridad alta</span>':'')+'</span></button>'}).join('')+'</div>';
+      return hh+'</div>'}).join('');
+    return h+moAyuda([['/','Buscar'],['↑ ↓','Seleccionar'],['← →','Contraer o desplegar el cliente'],['Enter','Abrir'],['F8','Entrega sin trabajo asociado']])}
   var u=moU(),st=u.tipo==='st',L=st?[]:moPend(u),n=moCuenta(),R=st?[]:moRetiran(u),inte=u.int||(st&&esMcq(MO.cli));
   var opt=function(arr,v,ph){return '<option value="">'+ph+'</option>'+arr.map(function(x){return '<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')};
-  h+='<div class="mohead"><button class="btn sec" id="volver" onclick="moVolver()">← Mostrador</button><div><div class="u">'+esc(st?'Entrega sin trabajo':[u.int?'Consumo interno':u.nro,u.os?'OS '+u.os:(u.int?'':'sin orden todavía'),u.sup&&!u.int?u.sup:''].filter(Boolean).join(' · '))+'</div><h2>'+esc(st?'Entrega sin trabajo':u.cli+' · '+String(u.tit).slice(0,80))+'</h2></div></div>'+dl('dl-per',L0.per)+'<div class="mogrid"><div>';
-  if(st)h+='<div class="panel f1" style="margin-bottom:12px"><div class="u" style="margin-bottom:8px">Solo para cuando el trabajo todavía no está abierto en el sistema. El supervisor indica el trabajo y la orden de servicio al autorizar.</div><div class="f2c"><label>Cliente<select onchange="MO.cli=this.value;S.focusQ=false;render()">'+opt(clientes(),MO.cli,'Seleccione el cliente')+'</select></label>'+
-    (inte?'<label>Responsable<input value="Administración (consumo interno de MCQ)" disabled></label>':'<label>Supervisor que autoriza<select onchange="MO.sup=this.value">'+opt(supervisores(),MO.sup,'Seleccione el supervisor')+'</select></label>')+'</div><label>Trabajo<input value="'+esc(MO.trab)+'" placeholder="Para qué trabajo se retira" oninput="MO.trab=this.value"></label></div>';
-  else if(u.int)h+='<div class="panel f1" style="margin-bottom:12px"><label style="margin-top:0">Detalle del uso (opcional)<input value="'+esc(MO.int)+'" placeholder="Por ejemplo: limpieza de taller" oninput="MO.int=this.value"></label></div>';
+  h+='<div class="mohead"><button class="btn sec" id="volver" onclick="moVolver()">← Mostrador</button><div><div class="u">'+esc(st?'Pañol':[u.int?'Consumo interno':u.tipo==='p'?'Pedido '+u.nro:'Trabajo '+u.nro,u.int?'':(u.os?'Orden de servicio '+u.os:'Sin orden de servicio'),u.sup&&!u.int?'Supervisor: '+u.sup:''].filter(Boolean).join(' · '))+'</div><h2>'+esc(st?'Entrega sin trabajo asociado':u.cli+' · '+String(u.tit).slice(0,80))+'</h2></div></div>'+dl('dl-per',L0.per)+'<div class="mogrid"><div>';
+  if(st)h+='<div class="panel f1" style="margin-bottom:12px"><div class="u" style="margin-bottom:8px">Se utiliza únicamente cuando el trabajo aún no fue dado de alta. El supervisor indicará el trabajo y la orden de servicio al autorizar.</div><div class="f2c"><label>Cliente<select onchange="MO.cli=this.value;S.focusQ=false;render()">'+opt(clientes(),MO.cli,'Seleccione el cliente')+'</select></label>'+
+    (inte?'<label>Responsable<input value="Administración (consumo interno de MCQ)" disabled></label>':'<label>Supervisor que autoriza<select onchange="MO.sup=this.value">'+opt(supervisores(),MO.sup,'Seleccione el supervisor')+'</select></label>')+'</div><label>Trabajo<input value="'+esc(MO.trab)+'" placeholder="Descripción del trabajo" oninput="MO.trab=this.value"></label></div>';
+  else if(u.int)h+='<div class="panel f1" style="margin-bottom:12px"><label style="margin-top:0">Destino del consumo (opcional)<input value="'+esc(MO.int)+'" placeholder="Ejemplo: limpieza de taller" oninput="MO.int=this.value"></label></div>';
   if(!st&&!u.int){
-    h+='<div class="mosec"><span>'+(L.length?'Pedido · '+L.length+(L.length===1?' artículo pendiente':' artículos pendientes'):'Pedido')+'</span>'+(L.length?'<span><a href="#" onclick="moTodo(true);return false">Entregar todo</a> · <a href="#" onclick="moTodo(false);return false">Nada</a></span>':'')+'</div>';
-    if(!L.length)h+='<div class="panel" style="margin-bottom:6px">'+(u.tot?'El pedido de este trabajo ya se entregó completo.':'Este trabajo no tiene pedido de materiales.')+' Lo que se retire ahora se agrega como artículo fuera del pedido.</div>';
-    h+=L.map(function(p,i){var ar=p.k?artByK(p.k):null,q=num(MO.qs[p.id])||0,pq=num(p.q)||0;return '<div class="moln'+(q>0?'':' off')+(q>pq?' x':'')+'"><div class="a">'+esc(p.n)+'<span>Pidió '+fmt(pq,2)+' '+esc(String(p.u).toLowerCase())+(ar&&ar.stock!=null?' · hay '+fmt(ar.stock,2):'')+(p.corte?' · '+esc(p.corte):'')+(q>pq?' · entrega de más: requiere autorización':q>0&&q<pq?' · quedan '+fmt(pq-q,2)+' pendientes':q>0?'':' · no se entrega ahora')+'</span></div>'+
+    h+='<div class="mosec"><span>'+(L.length?'Artículos pedidos · '+L.length+(L.length===1?' pendiente':' pendientes'):'Artículos pedidos')+'</span>'+(L.length?'<span><a href="#" onclick="moTodo(true);return false">Entregar todo</a> · <a href="#" onclick="moTodo(false);return false">Quitar todo</a></span>':'')+'</div>';
+    if(!L.length)h+='<div class="panel" style="margin-bottom:6px">'+(u.tot?'El pedido de este trabajo fue entregado en su totalidad.':'Este trabajo no tiene pedido de materiales.')+' Los artículos que se retiren se registran como adicionales.</div>';
+    h+=L.map(function(p,i){var ar=p.k?artByK(p.k):null,q=num(MO.qs[p.id])||0,pq=num(p.q)||0;return '<div class="moln'+(q>0?'':' off')+(q>pq?' x':'')+'"><div class="a">'+esc(p.n)+'<span>Pedido: '+fmt(pq,2)+' '+esc(String(p.u).toLowerCase())+(ar&&ar.stock!=null?' · Existencia: '+fmt(ar.stock,2):'')+(p.corte?' · '+esc(p.corte):'')+(q>pq?' · Excede lo pedido: requiere autorización':q>0&&q<pq?' · Pendiente: '+fmt(pq-q,2):q>0?'':' · Sin entrega')+'</span></div>'+
       '<div class="step"><button tabindex="-1" aria-label="Restar" onclick="moStep(\''+p.id+'\',-1)">−</button><input id="lq'+i+'" inputmode="decimal" aria-label="Cantidad a entregar" value="'+esc(MO.qs[p.id]!=null?MO.qs[p.id]:'')+'" oninput="MO.qs[\''+p.id+'\']=this.value" onchange="moRe()" onkeydown="moLq(event,'+i+','+L.length+')"><button tabindex="-1" aria-label="Sumar" onclick="moStep(\''+p.id+'\',1)">+</button></div></div>'}).join('')}
-  h+='<div class="mosec"><span>'+(st||u.int?'Artículos':'Fuera del pedido')+'</span><span>'+(PD.items.length?PD.items.length+(PD.items.length===1?' artículo':' artículos'):'')+'</span></div>'+
-    PD.items.map(function(it,i){var pr=it.p!=null?!!it.p:esHerr(it.k);return '<div class="moln'+(inte||pr?'':' x')+'"><div class="a">'+esc(it.n)+'<span>'+(pr?'Herramienta: sale como préstamo':inte?'Consumo interno':st||u.tipo==='st'?'Sin pedido: requiere autorización':'No estaba pedido: requiere autorización')+' · <a href="#" tabindex="-1" onclick="delItem('+i+');return false">Quitar</a></span></div>'+
+  h+='<div class="mosec"><span>'+(st||u.int?'Artículos':'Artículos adicionales')+'</span><span>'+(PD.items.length?PD.items.length+(PD.items.length===1?' artículo':' artículos'):'')+'</span></div>'+
+    PD.items.map(function(it,i){var pr=it.p!=null?!!it.p:esHerr(it.k);return '<div class="moln'+(inte||pr?'':' x')+'"><div class="a">'+esc(it.n)+'<span>'+(pr?'Herramienta: se registra como préstamo':inte?'Consumo interno':st||u.tipo==='st'?'Sin pedido: requiere autorización del supervisor':'Fuera del pedido: requiere autorización del supervisor')+' · <a href="#" tabindex="-1" onclick="delItem('+i+');return false">Quitar</a></span></div>'+
       '<div class="step"><button tabindex="-1" aria-label="Restar" onclick="stepQ('+i+',-1)">−</button><input id="iq'+i+'" inputmode="decimal" aria-label="Cantidad" value="'+esc(it.q)+'" oninput="PD.items['+i+'].q=this.value" onkeydown="itKey(event,'+i+',\'q\')"><button tabindex="-1" aria-label="Sumar" onclick="stepQ('+i+',1)">+</button></div></div>'}).join('');
   var sg=sugs();
-  h+='<input type="search" id="pq" class="moadd" placeholder="'+(st||u.int?'Agregar artículo: escriba 3 letras':'Agregar artículo fuera del pedido: escriba 3 letras')+'" autocomplete="off" value="'+esc(PD.aq)+'" oninput="setPQ(this.value)" onkeydown="pqKey(event)">';
+  h+='<input type="search" id="pq" class="moadd" placeholder="'+(st||u.int?'Agregar artículo (mínimo 3 letras)':'Agregar artículo adicional (mínimo 3 letras)')+'" autocomplete="off" value="'+esc(PD.aq)+'" oninput="setPQ(this.value)" onkeydown="pqKey(event)">';
   if(PD.aq.trim())h+='<div class="pickl" style="margin-top:6px">'+sg.map(function(x,i){return '<button tabindex="-1" class="'+(i===(PD.sel||0)?'sel':'')+'" onclick="addItem(\''+x.k+'\')"><span>'+esc(x.n)+'</span><span class="u">'+fmt(x.stock,2)+' '+esc(String(x.u).toLowerCase())+' en existencia</span></button>'}).join('')+
     '<button tabindex="-1" class="'+((PD.sel||0)>=sg.length?'sel':'')+'" onclick="addLibre()"><span>Agregar «'+esc(PD.aq.trim().toUpperCase())+'»</span><span class="u">No está en la lista</span></button></div>';
-  h+='</div><div><div class="panel mostick"><div class="mosec" style="margin-top:0"><span>Retira</span><span>'+(R.length&&u.sup?'Cuadrilla de '+esc(String(u.sup).split(' ')[0]):'')+'</span></div>'+
+  h+='</div><div><div class="panel mostick"><div class="mosec" style="margin-top:0"><span>Persona que retira</span><span>'+(R.length&&u.sup?'Cuadrilla de '+esc(String(u.sup).split(' ')[0]):'')+'</span></div>'+
     (R.length?'<div class="mochips">'+R.slice(0,18).map(function(x){return '<button class="'+(MO.a===x?'on':'')+'" onclick="MO.a=\''+esc(x).replace(/\'/g,'')+'\';S.focusQ=false;render()">'+corto(x)+'</button>'}).join('')+'</div>':'')+
-    '<input id="ma" list="dl-per" placeholder="'+(R.length?'Otra persona':'Nombre de quien retira')+'" autocomplete="off" value="'+esc(MO.a&&R.indexOf(MO.a)<0?MO.a:(R.length?'':MO.a))+'" oninput="MO.a=this.value" onchange="moRe()">'+
-    '<div class="mores">'+(n?'<b>'+n+(n===1?' artículo':' artículos')+'</b>'+(MO.a?' para '+esc(MO.a):''):'Sin artículos para entregar')+(PD.items.length&&!inte?'<div class="u">Lo que no estaba pedido sale ahora y queda a la espera de la autorización de '+esc(st?(MO.sup||'el supervisor'):u.sup)+'.</div>':'')+'</div>'+
+    '<input id="ma" list="dl-per" placeholder="'+(R.length?'Otra persona: apellido y nombre':'Apellido y nombre')+'" autocomplete="off" value="'+esc(MO.a&&R.indexOf(MO.a)<0?MO.a:(R.length?'':MO.a))+'" oninput="MO.a=this.value" onchange="moRe()">'+
+    '<div class="mores">'+(n?'<b>'+n+(n===1?' artículo':' artículos')+'</b>'+(MO.a?' · '+esc(MO.a):''):'Sin artículos seleccionados')+(PD.items.length&&!inte?'<div class="u">Los artículos adicionales se entregan y quedan pendientes de autorización de '+esc(st?(MO.sup||'el supervisor'):u.sup)+'.</div>':'')+'</div>'+
     '<button class="btn big" '+dis+' onclick="moReg()">'+(PD.busy?'Registrando…':'Registrar entrega'+(n?' · '+n+(n===1?' artículo':' artículos'):''))+'</button>'+
-    moAyuda([['Enter','Siguiente cantidad'],['F2','Agregar artículo'],['F4','Quién retira'],['Ctrl + Enter','Registrar'],['Esc','Volver']])+'</div></div></div>';
+    moAyuda([['Enter','Cantidad siguiente'],['F2','Agregar artículo'],['F4','Persona que retira'],['Ctrl + Enter','Registrar entrega'],['Esc','Volver']])+'</div></div></div>';
   return h}
 document.addEventListener('keydown',function(e){
   if(FORM||S.tab!=='pedidos'||PV!=='mos'||!S.data||(LOGIN&&!SES)||document.querySelector('.kov'))return;
@@ -1264,7 +1275,7 @@ function vPrest(){
 }
 
 // ---------- Menú lateral ----------
-var NAV=[['Pañol',[['mos','Mostrador'],['ped','Pedidos pendientes'],['nuevo','Cargar un pedido'],['sp','Entrega sin pedido'],['aut','Autorizaciones'],['pre','Préstamos activos'],['ocp','OCP por generar'],['hist','Entregas realizadas']]],
+var NAV=[['Pañol',[['mos','Mostrador de entregas'],['ped','Pedidos pendientes'],['nuevo','Cargar un pedido'],['sp','Entrega sin pedido'],['aut','Autorizaciones'],['pre','Préstamos activos'],['ocp','OCP por generar'],['hist','Entregas realizadas']]],
   ['Compras',[['comprar','Reposición prioritaria']]],
   ['Stock',[['stock','Existencias'],['articulo','Consulta por artículo'],['recuento','Control de existencias'],['rotacion','Rotación de artículos']]],
   ['Administración',[['adm','Inicio'],['trab','Trabajos'],['os','Pedidos y Paljet'],['horas','Partes y horas'],['cfg','Configuración']]],
@@ -1333,10 +1344,14 @@ function navBadge(id){
   return ''}
 var NG=(function(){try{return JSON.parse(localStorage.getItem('mcq_ng')||'{}')}catch(e){return {}}})();
 function navOrden(){var rol=SES?SES.rol:'',pri=rol==='adm'?['Administración','Costos','Compras','Stock','Pañol','Ayuda']:rol==='panol'?['Pañol','Stock','Compras','Administración','Costos','Ayuda']:null;
-  return pri?NAV.slice().sort(function(x,y){return pri.indexOf(x[0])-pri.indexOf(y[0])}):NAV}
+  var L=pri?NAV.slice().sort(function(x,y){return pri.indexOf(x[0])-pri.indexOf(y[0])}):NAV;
+  return rol==='panol'?L.filter(function(g){return !NAV_NO_PANOL[g[0]]}):L}
+var NAV_NO_PANOL={'Administración':1,'Costos':1};
+function navPermitido(){if(!SES||SES.rol!=='panol'||FORM)return;var id=navId(),g='';NAV.forEach(function(x){x[1].forEach(function(i){if(i[0]===id)g=x[0]})});if(NAV_NO_PANOL[g]){S.tab='pedidos';PV='mos'}}
 function navAb(g,actual){if(NG[g]!=null)return !!NG[g];return actual||!SES}
 function navTog(g,ab){NG[g]=ab?0:1;try{localStorage.setItem('mcq_ng',JSON.stringify(NG))}catch(e){}S.focusQ=false;render()}
 function sideNav(){
+  navPermitido();
   var cur=navId(),grp='',ttl='';NAV.forEach(function(g){g[1].forEach(function(it){if(it[0]===cur){grp=g[0];ttl=it[1]}})});
   var h='<div class="sbrand"><div class="mark"></div><div><small>Montajes y Construcciones Quequén S.A.</small><b>Stock e insumos</b></div></div>'+navOrden().map(function(g){
     var act=g[0]===grp,ab=navAb(g[0],act),tot={r:0,a:0};g[1].forEach(function(it){navBadge(it[0]).replace(/class="bd (r|a)"[^>]*>(\d+)</g,function(m,c,n){tot[c]+=+n;return m})});var bd=(tot.r?'<i class="bd r" title="Vencidos">'+tot.r+'</i>':'')+(tot.a?'<i class="bd a" title="Pendientes">'+tot.a+'</i>':'');
@@ -1924,7 +1939,7 @@ document.getElementById('refresh').onclick=function(){load(true)};
 load(false);
 setInterval(function(){load(false)},300000);
 /* Versión publicada: si hay una más nueva que la que quedó guardada en el navegador, la página se recarga sola. */
-var BUILD='202612282131';
+var BUILD='20261228213849';
 function verNueva(){if(BUILD==='dev'||location.protocol==='file:')return;
   var a=document.activeElement;if(PD.busy||document.querySelector('.kov')||(PD.items&&PD.items.length)||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.value))return;
   fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/var BUILD='([^']+)'/.exec(t);if(!m||m[1]==='dev'||m[1]===BUILD)return;
