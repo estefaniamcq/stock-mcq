@@ -496,7 +496,7 @@ function post(body,fin){body.pin=PD.pin;if(body.usr==null)body.usr=SES&&SES.rol=
 var RF={t:null,seq:0};
 function refrescarLuego(){if(window.__DATA__)return;clearTimeout(RF.t);var q=++RF.seq;RF.t=setTimeout(function(){
   datosPedir(true,function(j){
-    if(q!==RF.seq)return;if(PD.busy){refrescarLuego();return}
+    if(q!==RF.seq)return;if(PD.busy||Object.keys(TPEND).length){refrescarLuego();return}
     S.raw=j;S.viejo=false;guardarLocal();var e=document.activeElement,esc2=e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName);
     if(esc2||document.querySelector('.kov')){S.data=S.raw[S.inc?'e':'c'];S.data.actualizado=S.raw.actualizado}else{S.focusQ=false;pick()}
   },function(){})},2500)}
@@ -670,12 +670,25 @@ function abrirTrabajo(){if(TR.tipo==='Montaje y fabricación'&&(!TR.sm||!TR.sf))
   if(window.__DATA__){var P=tParecidos();if(P.igual){fin({error:'Ese trabajo ya está abierto: '+P.igual.nro+'.'});return}var o9=(TR.os||'').trim(),t9=o9&&trabs().filter(function(t){return t.est==='Abierto'&&String(t.os||'').trim()===o9})[0];if(t9){fin({error:'La orden de servicio '+o9+' ya corresponde al trabajo '+t9.nro+'. Use ese trabajo.'});return}var n='T-'+('0000'+(trabs().length+41)).slice(-4);var osAut=(TR.os||'').trim()?0:osSig();S.raw.trab=trabs().concat([{nro:n,f:ahora().replace(',',''),por:por,cli:TR.cli,sm:TR.tipo==='Montaje y fabricación'?TR.sm||'':'',sf:TR.tipo==='Montaje y fabricación'?TR.sf||'':'',ubi:TR.ubi,sub:TR.sub,sol:TR.sol,sec:TR.sec,eq:TR.eq,prob:TR.prob,tipo:TR.tipo,mc:!!TR.mc,om:trSecM()?TR.om.join(', '):'',of:trSecF()?TR.of.join(', '):'',obs:TR.obs,os:(TR.os||'').trim()||String(osAut||''),fos:'',est:'Abierto',fc:''}]);var as0={},os0=(TR.os||'').trim();if(os0)peds().forEach(function(p){if(!p.t&&String(p.os||'').trim()===os0){p.t=n;as0[p.nro]=1}});var pn='';if(its.length){pn='P-'+('0000'+(peds().length+1)).slice(-4);S.raw.ped=its.map(function(i,x){return {t:n,os:'',id:pn+'-'+(x+1),nro:pn,f:ahora(),por:por,ret:PD.ret,cli:TR.cli,sec:TR.sec,trab:[TR.prob,TR.eq].filter(Boolean).join(' · '),n:i.n,q:num(i.q),u:i.u,est:'Pendiente',fe:'',a:'',qe:'',obs:PD.obs,k:i.k,corte:(i.c||'').trim(),pc:!!i.pc,prio:PD.prio,req:''}}).concat(peds())}if(osAut)S.raw.osSig=osAut+1;fin({tnro:n,nro:pn,lineas:its.length,asociados:Object.keys(as0),os:(TR.os||'').trim()||String(osAut||''),osAuto:!!osAut});return}
   post({accion:'trabajo',por:por,cliente:TR.cli,sector:TR.sec,equipo:TR.eq,prob:TR.prob,tipo:TR.tipo,sm:TR.tipo==='Montaje y fabricación'?TR.sm||'':'',sf:TR.tipo==='Montaje y fabricación'?TR.sf||'':'',ubi:(TR.ubi||'').trim(),sub:(TR.sub||'').trim(),sol:(TR.sol||'').trim(),os:(TR.os||'').trim(),om:trSecM()?TR.om.join(', '):'',of:trSecF()?TR.of.join(', '):'',obs:TR.obs,mc:!!TR.mc,retira:PD.ret,prio:PD.prio,req:PD.req,pobs:PD.obs,items:its.map(function(i){return {k:i.k,n:i.n,u:i.u,q:num(i.q),c:(i.c||'').trim(),pc:i.pc!=null?!!i.pc:mcDef()}})},fin);
 }
+/* Cambios de trabajos que ya se muestran en pantalla mientras el servicio los termina de guardar. */
+var TPEND={};
+function tPendMas(nro,o){var p=TPEND[nro]=TPEND[nro]||{n:0};p.n++;if(o.est!=null)p.est=o.est;if(o.os!=null)p.os=o.os}
+function tPendMenos(nro){var p=TPEND[nro];if(p&&--p.n<=0)delete TPEND[nro]}
+function tPendAplicar(){Object.keys(TPEND).forEach(function(k){var t=trabByNro(k),o=TPEND[k];if(t&&o){if(o.est!=null)t.est=o.est;if(o.os!=null)t.os=o.os}})}
+function tPendPintar(err){var e=document.activeElement;if(!err&&e&&/^(INPUT|TEXTAREA)$/.test(e.tagName)&&!document.querySelector('.kov')){S.data=S.raw[S.inc?'e':'c'];return}S.focusQ=false;pick();if(err)window.scrollTo(0,0)}
 function cerrarTrab(nro,abrir){
   var t0=trabByNro(nro);if(!abrir&&t0&&!tHs(t0)){PD.msg={err:'No se puede cerrar el trabajo '+nro+': falta cargar el personal y las horas. Cargue el parte del día y después ciérrelo.',parte:nro};S.focusQ=false;render();window.scrollTo(0,0);return}
   pedirClave((abrir?'Reabrir':'Cerrar')+' el trabajo '+nro,function(){
-  pedBusy();
-  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);PD.msg={ok:'Trabajo '+nro+(abrir?' reabierto.':' cerrado.')}}pick()};
-  if(window.__DATA__){var t=trabByNro(nro);if(!abrir&&tPeds(t).pen){fin({error:'El trabajo '+nro+' tiene artículos pendientes de entrega.'});return}t.est=abrir?'Abierto':'Cerrado';fin({});return}
+  var t=trabByNro(nro),pen=!abrir&&t?tPeds(t).pen:0;
+  if(pen){PD.msg={err:'El trabajo '+nro+' tiene '+pen+(pen===1?' artículo pendiente':' artículos pendientes')+' de entrega. Entréguelos o anúlelos antes de cerrarlo.'};S.focusQ=false;render();window.scrollTo(0,0);return}
+  var antes={est:t.est,fc:t.fc,adm:t.adm,firm:t.firm,ffac:t.ffac},m0={ok:'Trabajo '+nro+(abrir?' reabierto.':' cerrado.')+' Guardando el cambio…'};
+  t.est=abrir?'Abierto':'Cerrado';t.fc=abrir?'':ahora();if(abrir){t.adm='';t.firm='';t.ffac=''}
+  tPendMas(nro,{est:t.est});PD.msg=m0;S.focusQ=false;pick();
+  var fin=function(j){claveMala(j);tPendMenos(nro);
+    if(j.error){var x=trabByNro(nro);if(x&&!(TPEND[nro]&&TPEND[nro].est!=null)){x.est=antes.est;x.fc=antes.fc;x.adm=antes.adm;x.firm=antes.firm;x.ffac=antes.ffac}PD.msg={err:j.error+' El trabajo '+nro+' volvió a su estado anterior.'}}
+    else{aplicar(j);tPendAplicar();if(PD.msg===m0)PD.msg={ok:'Trabajo '+nro+(abrir?' reabierto.':' cerrado.')}}
+    tPendPintar(j.error)};
+  if(window.__DATA__){fin({});return}
   post({accion:'trabajocerrar',tnro:nro,abrir:!!abrir},fin);
   },'Clave de supervisores');
 }
@@ -683,9 +696,11 @@ function guardarTrabOs(nro){
   var t=trabByNro(nro),os=(OSN[nro]!=null?OSN[nro]:t.os||'').trim();
   if(!os&&!t.os)return pedErr('Escriba el número de orden de servicio del trabajo '+nro+'.');
   pedirClave('Guardar la orden de servicio del trabajo '+nro,function(){
-  pedBusy();
-  var fin=function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);delete OSN[nro];var np=j.pedidos!=null?j.pedidos:tPeds(t).n;var as=j.asociados||[];PD.msg={ok:'Trabajo '+nro+': orden de servicio '+(os||'borrada')+'.'+(np?' Se completó en '+np+(np===1?' pedido':' pedidos')+' y en sus entregas.':'')+(as.length?' Se asoci'+(as.length===1?'ó el pedido ':'aron los pedidos ')+as.join(', ')+', que tenía'+(as.length===1?'':'n')+' esa orden.':'')}}pick()};
-  if(window.__DATA__){t.os=os;var as0={};peds().forEach(function(p){if(os&&!p.t&&String(p.os||'')===os){p.t=nro;as0[p.nro]=1}if(p.t===nro)p.os=os});fin({asociados:Object.keys(as0)});return}
+  var osAntes=t.os||'',m0={ok:'Trabajo '+nro+': orden de servicio '+(os||'borrada')+'. Guardando el cambio…'},loc={};
+  t.os=os;peds().forEach(function(p){if(p.t===nro){loc[p.id]=p.os;p.os=os}});delete OSN[nro];
+  tPendMas(nro,{os:os});PD.msg=m0;S.focusQ=false;pick();
+  var fin=function(j){claveMala(j);tPendMenos(nro);if(j.error){var x=trabByNro(nro);if(x&&!(TPEND[nro]&&TPEND[nro].os!=null)){x.os=osAntes;peds().forEach(function(p){if(loc.hasOwnProperty(p.id))p.os=loc[p.id]})}PD.msg={err:j.error+' La orden del trabajo '+nro+' volvió a su valor anterior.'}}else{aplicar(j);tPendAplicar();var np=j.pedidos!=null?j.pedidos:tPeds(t).n;var as=j.asociados||[];PD.msg={ok:'Trabajo '+nro+': orden de servicio '+(os||'borrada')+'.'+(np?' Se completó en '+np+(np===1?' pedido':' pedidos')+' y en sus entregas.':'')+(as.length?' Se asoci'+(as.length===1?'ó el pedido ':'aron los pedidos ')+as.join(', ')+', que tenía'+(as.length===1?'':'n')+' esa orden.':'')}}tPendPintar(j.error)};
+  if(window.__DATA__){var as0={};peds().forEach(function(p){if(os&&!p.t&&String(p.os||'')===os){p.t=nro;as0[p.nro]=1}if(p.t===nro)p.os=os});fin({asociados:Object.keys(as0)});return}
   post({accion:'trabajoos',tnro:nro,os:os},fin);
   },'Clave de supervisores');
 }
@@ -2045,7 +2060,7 @@ document.getElementById('refresh').onclick=function(){load(true)};
 load(false);
 setInterval(function(){load(false)},300000);
 /* Versión publicada: si hay una más nueva que la que quedó guardada en el navegador, la página se recarga sola. */
-var BUILD='20261230114946';
+var BUILD='20261230121555';
 function verNueva(){if(BUILD==='dev'||location.protocol==='file:')return;
   var a=document.activeElement;if(PD.busy||document.querySelector('.kov')||(PD.items&&PD.items.length)||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.value))return;
   fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/var BUILD='([^']+)'/.exec(t);if(!m||m[1]==='dev'||m[1]===BUILD)return;
