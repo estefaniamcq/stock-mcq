@@ -464,7 +464,7 @@ function reqInp(){return '<input type="date" min="'+hoyISO()+'" value="'+esc(PD.
 function peds(){return (S.raw&&S.raw.ped)||[]}
 function listas(){return (S.raw&&S.raw.listas)||{cli:[],sec:[],per:[]}}
 var SUP=[[['KALIL'],'KALIL'],[['ZABALETA','JAVIER'],'ZABALETA JAVIER'],[['MARIANI','MAXIMILIANO'],'MARIANI MAXIMILIANO'],[['IGLESIAS','FEDERICO'],'IGLESIAS FEDERICO']];
-function supervisores(){var per=listas().per;return SUP.map(function(s){var hit=per.filter(function(n){var u=n.toUpperCase();return s[0].every(function(w){return u.indexOf(w)>=0})})[0];return hit||s[1]})}
+function supervisores(){var per=listas().per;return SUP.map(function(s){var hit=per.filter(function(n){var u=n.toUpperCase();return s[0].every(function(w){return u.indexOf(w)>=0})})[0];return hit||s[1]}).sort(function(a,b){return a.localeCompare(b,'es',{sensitivity:'base'})})}
 function clientes(){return listas().cli.filter(function(x){return x.toUpperCase()!=='CLIENTES'}).sort(function(a,b){return a.localeCompare(b,'es',{sensitivity:'base'})})}
 function dl(id,arr){return '<datalist id="'+id+'">'+arr.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>'}
 function ahora(){return new Date().toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'})}
@@ -695,7 +695,12 @@ function tFiltrar(admin){
     if(TF.est==='ab'&&t.est!=='Abierto')return false;if(TF.est==='sin'&&!(t.est==='Abierto'&&!t.os))return false;if(TF.est==='con'&&!(t.est==='Abierto'&&t.os))return false;if(TF.est==='ce'&&t.est==='Abierto')return false;
     if(!admin&&(TF.mios||esSup())&&MIS&&!tEsDe(t,MIS)&&t.nro!==T_INT)return false;if(admin&&TF.sup&&!tEsDe(t,TF.sup))return false;if(TF.cli&&t.cli!==TF.cli)return false;if(TF.et&&tEtapa(t)!==TF.et)return false;
     if(fq.length){var x=sinAc([t.nro,t.os,t.cli,t.sec,t.eq,t.prob,t.por,t.om,t.of].join(' '));if(!fq.every(function(w){return x.indexOf(w)>=0}))return false}return true})}
-function tGrupos(L){var M={},o=[];L.forEach(function(t){var g=M[t.cli];if(!g){g=M[t.cli]={cli:t.cli,L:[]};o.push(g)}g.L.push(t)});o.forEach(function(g){g.L.sort(function(a,b){return a.nro<b.nro?1:-1});g.sin=g.L.filter(function(t){return t.est==='Abierto'&&!t.os}).length;g.ven=g.L.filter(tVencido).length});return o.sort(function(a,b){return (b.ven-a.ven)||a.cli.localeCompare(b.cli,'es',{sensitivity:'base'})})}
+function tGrupos(L){var M={},o=[];L.forEach(function(t){var g=M[t.cli];if(!g){g=M[t.cli]={cli:t.cli,L:[]};o.push(g)}g.L.push(t)});o.forEach(function(g){g.L.sort(function(a,b){return a.nro<b.nro?1:-1});g.sin=g.L.filter(function(t){return t.est==='Abierto'&&!t.os}).length;g.ven=g.L.filter(tVencido).length});return o.sort(function(a,b){return a.cli.localeCompare(b.cli,'es',{sensitivity:'base'})})}
+/* Orden por columna en la tabla de trabajos (los clientes van siempre alfabéticos; la columna ordena los trabajos de cada cliente) */
+function tOrdSet(k){var o=TF.ord;if(!o||o.k!==k)TF.ord={k:k,d:1};else if(o.d===1)o.d=-1;else TF.ord=null;S.focusQ=false;render()}
+function tOrdTh(k,l){var o=TF.ord,on=o&&o.k===k;return '<th class="srt" role="button" tabindex="0" title="Ordenar por '+l.toLowerCase()+'" '+(on?'aria-sort="'+(o.d===1?'ascending':'descending')+'" ':'')+'onclick="tOrdSet(\''+k+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();tOrdSet(\''+k+'\')}">'+l+(on?(o.d===1?' \u25b2':' \u25bc'):'')+'</th>'}
+function tOrdL(L){var o=TF.ord;if(!o)return L;var v={nro:function(t){return t.nro},por:function(t){return nomPlano(t.por)},trab:function(t){return trabTxt(t)},ped:function(t){return tPeds(t).n},os:function(t){var x=String(t.os||'').trim();return /^\d+$/.test(x)?+x:x},est:function(t){return t.est!=='Abierto'?'Cerrado':(t.os?'Con orden':'Sin orden')+' '+(t.et||'')}}[o.k];
+  return L.slice().sort(function(a,b){var x=v(a),y=v(b),r;if(x===''&&y!=='')return 1;if(y===''&&x!=='')return -1;r=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'es',{numeric:true,sensitivity:'base'});return (r||(a.nro<b.nro?-1:1))*o.d})}
 function tSeg(k,l,n){return '<button class="'+(TF.est===k?'on':'')+'" onclick="TF.est=\''+k+'\';S.focusQ=false;render()">'+l+' ('+n+')</button>'}
 function tCuenta(base){var c={ab:0,sin:0,con:0,ce:0};base.forEach(function(t){if(t.est==='Abierto'){c.ab++;if(t.os)c.con++;else c.sin++}else c.ce++});return c}
 function vTrabs(){
@@ -903,7 +908,7 @@ function moVis(){var w=sinAc(MO.q).split(/\s+/).filter(Boolean);return moUnits()
   if(w.length){var t=sinAc([u.nro,u.os?'OS '+u.os:'',u.cli,u.tit,u.sup,u.ret,u.peds,(cuads()[u.sup]||[]).join(' ')].join(' '));return w.every(function(x){return t.indexOf(x)>=0})}
   return MO.filt==='all'?true:(u.pend>0||u.int)})}
 function moGrupos(){var V=moVis(),G={},ord=[];V.forEach(function(u){var c=u.int?'MCQ · Consumo interno':u.cli;if(!G[c]){G[c]={cli:c,int:u.int,us:[],pend:0,prio:false};ord.push(c)}G[c].us.push(u);G[c].pend+=u.pend;if(u.prio)G[c].prio=true});
-  return ord.map(function(c){return G[c]}).sort(function(a,b){return (a.int?1:0)-(b.int?1:0)||(b.prio?1:0)-(a.prio?1:0)||(b.pend>0?1:0)-(a.pend>0?1:0)||a.cli.localeCompare(b.cli)})}
+  return ord.map(function(c){return G[c]}).sort(function(a,b){return (a.int?1:0)-(b.int?1:0)||a.cli.localeCompare(b.cli,'es',{sensitivity:'base'})})}
 function moAbierto(g,n){if(MO.q.trim())return true;if(MO.ab[g.cli]!=null)return !!MO.ab[g.cli];return n<=3}
 function moFilas(){var G=moGrupos(),R=[];G.forEach(function(g){R.push({g:g});if(moAbierto(g,G.length))g.us.forEach(function(u){R.push({u:u})})});return R}
 function moTogI(i){var G=moGrupos(),g=G[i];if(!g)return;MO.ab[g.cli]=moAbierto(g,G.length)?0:1;S.focusQ=false;render()}
@@ -1527,10 +1532,10 @@ function vTrabAdm(){
     '<label>Buscar<input type="search" id="tfq" placeholder="Trabajo, equipo, sector u orden de servicio" value="'+esc(TF.q)+'" oninput="TF.q=this.value;S.focusQ=\'tfq\';render()"></label></div>'+
     '<div class="u" style="margin-top:10px">'+L.length+(L.length===1?' trabajo':' trabajos')+' en '+G.length+(G.length===1?' cliente':' clientes')+(quietos?' · '+quietos+' abiertos hace más de 15 días sin nada pendiente: revise si hay que cerrarlos':'')+'. Al guardar la orden se completa en todos los pedidos y entregas del trabajo. <a href="#" onclick="var o={};tGrupos(tFiltrar(true)).forEach(function(g){o[g.cli]=true});TF.open=o;S.focusQ=false;render();return false">Desplegar todos</a> · <a href="#" onclick="TF.open={};TF.plegar=true;S.focusQ=false;render();return false">Plegar todos</a></div></div>';
   if(!G.length)return h+'<div class="panel" style="text-align:center;padding:28px 18px;margin-top:14px"><div class="u" style="font-size:14px">Ningún trabajo coincide con los filtros.</div></div>';
-  h+='<div class="tbl" style="margin-top:14px;max-height:none"><table data-nosort><thead><tr><th>Trabajo</th><th>Supervisor</th><th>Trabajo y sector</th><th>Pedidos</th><th>Orden de servicio</th><th>Estado</th><th></th></tr></thead><tbody>'+
+  h+='<div class="tbl" style="margin-top:14px;max-height:none"><table data-nosort><thead><tr>'+tOrdTh('nro','Trabajo')+tOrdTh('por','Supervisor')+tOrdTh('trab','Trabajo y sector')+tOrdTh('ped','Pedidos')+tOrdTh('os','Orden de servicio')+tOrdTh('est','Estado')+'<th></th></tr></thead><tbody>'+
     G.map(function(g){var ab=!!TF.open[g.cli]||(!TF.plegar&&(g.sin>0||G.length<=3)),k=esc(g.cli).replace(/'/g,"\\'");
       return '<tr class="grp" onclick="TF.plegar=true;TF.open[\''+k+'\']='+(ab?'false':'true')+';S.focusQ=false;render()" style="cursor:pointer"><td colspan="7" style="background:var(--bg,#f1f2f4)"><div style="display:flex;gap:10px;align-items:center"><span class="btn sec mini" style="flex:none">'+(ab?'▲':'▼')+'</span><div><b>'+esc(g.cli)+'</b> <span class="u">'+g.L.length+(g.L.length===1?' trabajo':' trabajos')+(g.ven?' · <b style="color:var(--r)">'+g.ven+' sin orden hace más de 2 días</b>':g.sin?' · <b>'+g.sin+' sin orden</b>':'')+'</span></div></div></td></tr>'+
-      (ab?g.L.map(function(t){var p=tPeds(t),abi=t.est==='Abierto',nro=t.nro;
+      (ab?tOrdL(g.L).map(function(t){var p=tPeds(t),abi=t.est==='Abierto',nro=t.nro;
         return '<tr class="det '+(!abi?'':t.os?'st-g':tVencido(t)?'st-r':'st-a')+'"><td class="nm"><b>'+esc(nro)+'</b></td><td>'+corto(t.por)+'</td><td style="white-space:normal">'+esc(trabTxt(t))+'<div class="u">'+esc([t.sec,t.tipo,'abierto el '+t.f.slice(0,10)].filter(Boolean).join(' · '))+'</div>'+((t.om||t.of)?'<div class="u">'+esc([t.om,t.of].filter(Boolean).join(' · '))+'</div>':'')+'</td><td style="white-space:normal">'+(p.n?p.n+(p.n===1?' pedido':' pedidos')+'<div class="u">'+(p.pen?p.pen+' art. pendientes':'entregado completo')+'</div>':'Sin pedidos')+'</td>'+
           '<td style="white-space:nowrap"><input id="os'+nro+'" inputmode="numeric" style="width:100px;padding:6px 8px;font:inherit;font-size:14px;border:1px solid var(--rule);border-radius:3px;background:var(--surface);color:var(--ink)" placeholder="Sin orden" aria-label="Orden de servicio del trabajo '+esc(nro)+'" value="'+esc(OSN[nro]!=null?OSN[nro]:t.os)+'" onclick="event.stopPropagation()" oninput="OSN[\''+nro+'\']=this.value" onkeydown="if(event.key===\'Enter\')guardarTrabOs(\''+nro+'\')"> <button class="btn sec mini" '+dis+' onclick="guardarTrabOs(\''+nro+'\')">Guardar</button></td><td>'+tEstado(t)+'</td><td class="n" style="white-space:nowrap">'+(nro===T_INT?'':'<button class="btn sec mini" '+dis+' onclick="AD.nro=\''+nro+'\';PD.msg=null;S.focusQ=false;render();window.scrollTo(0,0)">Abrir el trabajo</button> <button class="btn sec mini" '+dis+' onclick="cerrarTrab(\''+nro+'\','+(abi?'false':'true')+')">'+(abi?'Cerrar':'Reabrir')+'</button>')+'</td></tr>'}).join(''):'')}).join('')+'</tbody></table></div>';
   return h}
@@ -1710,7 +1715,7 @@ function trUlt(){try{return JSON.parse(localStorage.getItem('mcq_trult')||'null'
 function trPaso2(){var por=MIS||PD.por;if(!por||!TR.cli||!TR.prob.trim())return pedErr('Complete el cliente y el problema con el equipo.');try{localStorage.setItem('mcq_trult',JSON.stringify({cli:TR.cli,sec:TR.sec}))}catch(e){}TR.paso=2;PD.msg=null;S.focusQ=false;render();window.scrollTo(0,0)}
 /* ---- parte del día de la cuadrilla: varios trabajos a la vez ---- */
 var PM={f:0,fo:'',crew:[],J:{}};
-function cuJobs(){return misTrab().sort(function(a,b){var o={cu:0,sa:1,pa:2};return (o[tEtapa(a)]-o[tEtapa(b)])||(tAct(b)-tAct(a))})}
+function cuJobs(){return misTrab().sort(function(a,b){return a.cli.localeCompare(b.cli,'es',{sensitivity:'base'})||(a.nro<b.nro?-1:1)})}
 function nuevaCuad(){var J={},crew=[],per=listas().per,T=cuJobs(),ult=null;
   T.forEach(function(t){var L=pOf(t.nro);if(L.length&&(!ult||fD(L[0].f)>fD(ult)))ult=L[0].f;J[t.nro]={on:tEtapa(t)==='cu',hecho:'',h:{},fin:false}});
   if(ult)T.forEach(function(t){pOf(t.nro).filter(function(p){return p.f===ult}).forEach(function(p){(p.om||[]).concat(p.of||[]).forEach(function(o){if(crew.indexOf(o[0])<0)crew.push(o[0])})})});
@@ -1846,7 +1851,7 @@ function ausGuardar(n,f,m,d,quitar){if(!PD.pin)return pedErr('Ingrese la clave.'
   ausEnviar(f,[{n:n,m:m||'',d:d||''}],quitar,function(j){claveMala(j);PD.busy=false;if(j.error)PD.msg={err:j.error};else{aplicar(j);PD.msg={ok:quitar?'Se quitó la novedad de '+nomPlano(n)+' del '+f.slice(0,5)+'.':'Novedad registrada: '+nomPlano(n)+', '+f.slice(0,5)+', '+m.toLowerCase()+'.'}}S.focusQ=false;render()})}
 function ausNueva(n,f){ausDlg(n,f,function(m,d){ausGuardar(n,f,m,d,false)})}
 function hsEsperados(f){var M={},C=cuads();Object.keys(C).forEach(function(k){C[k].forEach(function(n){M[n]=1})});hsDia(f).forEach(function(x){M[x.n]=1});ausL().forEach(function(a){if(a.f===f)M[a.n]=1});return Object.keys(M)}
-function hsCtrl(f){var H={},hab=diaHabil(f);hsDia(f).forEach(function(x){H[x.n]=x});return hsEsperados(f).map(function(n){var x=H[n]||{n:n,h:0,T:{}},a=ausDe(n,f);return {n:n,h:x.h,T:x.T,a:a,pend:hab&&!a&&x.h<HS_MIN}}).sort(function(a,b){return (b.pend-a.pend)||(a.h-b.h)||(a.n<b.n?-1:1)})}
+function hsCtrl(f){var H={},hab=diaHabil(f);hsDia(f).forEach(function(x){H[x.n]=x});return hsEsperados(f).map(function(n){var x=H[n]||{n:n,h:0,T:{}},a=ausDe(n,f);return {n:n,h:x.h,T:x.T,a:a,pend:hab&&!a&&x.h<HS_MIN}}).sort(function(a,b){return a.n.localeCompare(b.n,'es',{sensitivity:'base'})})}
 function diaHabil(f){var d=fD(f);return !!d&&d.getDay()>=1&&d.getDay()<=5}
 function hsYa(n,f,menosT){var s=0;partes().forEach(function(p){if(p.f!==f||(menosT&&p.t===menosT))return;(p.om||[]).concat(p.of||[]).forEach(function(o){if(o[0]===n)s+=+o[1]||0})});return s}
 function faltan9(lista,f){return diaHabil(f)?lista.filter(function(x){return x.h>0&&!ausDe(x.n,f)&&x.h+hsYa(x.n,f)<HS_MIN}).map(function(x){return corto(x.n).replace(/<[^>]+>/g,'')+' ('+hsTxt(x.h+hsYa(x.n,f))+')'}):[]}
@@ -2030,7 +2035,7 @@ document.getElementById('refresh').onclick=function(){load(true)};
 load(false);
 setInterval(function(){load(false)},300000);
 /* Versión publicada: si hay una más nueva que la que quedó guardada en el navegador, la página se recarga sola. */
-var BUILD='20261229232456';
+var BUILD='20261230113153';
 function verNueva(){if(BUILD==='dev'||location.protocol==='file:')return;
   var a=document.activeElement;if(PD.busy||document.querySelector('.kov')||(PD.items&&PD.items.length)||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.value))return;
   fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/var BUILD='([^']+)'/.exec(t);if(!m||m[1]==='dev'||m[1]===BUILD)return;
