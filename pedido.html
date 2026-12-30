@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gestión de stock e insumos | MCQ S.A.</title>
+<link rel="icon" type="image/png" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
@@ -203,7 +204,7 @@ body.app th,body.app td{padding:9px 10px}body.app .tbl td{white-space:normal}bod
 input.qty.mini{width:84px;padding:6px 8px;text-align:right}input.qty.ed{border-color:var(--a-bd);background:var(--a-bg)}
 .minb{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:0 0 12px;border-left:6px solid var(--a-bd)}.minb b{align-self:center;flex:1 1 220px}.minb label{margin:0;font-size:13px;color:var(--text2)}.minb label input{display:block;margin-top:4px;min-width:220px;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--rule);border-radius:3px;background:var(--surface);color:var(--ink)}
 kbd{font:600 11px ui-monospace,Menlo,monospace;border:1px solid currentColor;border-radius:3px;padding:0 5px;margin-left:8px;opacity:.55;display:none}
-.ent{max-width:460px;margin:0 auto}.ent h2{margin:4px 0 2px;font-size:22px}.entr{display:grid;gap:8px;margin:14px 0 12px}.entr .hb{min-height:64px;padding:14px 16px}.entr .hb.sel{border:2px solid var(--ink);padding:13px 15px}.rd{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink);flex:none;display:grid;place-items:center}.hb.sel .rd:after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.ent.panel.f1{max-width:380px!important;width:auto;margin:90px auto 40px!important;display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:12px}.ent h2{margin:0 0 2px;font-size:19px}.ent.panel.f1 label{margin:0}.ent.panel.f1 .btn.big{margin-top:0}.enth{display:flex;align-items:center;gap:12px}.entlogo{width:48px;height:48px;border-radius:10px;display:block;flex:none}body.ingreso header,body.ingreso .band,body.ingreso #side,body.ingreso #menu{display:none!important}body.ingreso main{margin:0 auto!important}@media(max-width:560px){.ent.panel.f1{margin:36px 14px 24px!important}}.entr{display:grid;gap:8px;margin:14px 0 12px}.entr .hb{min-height:64px;padding:14px 16px}.entr .hb.sel{border:2px solid var(--ink);padding:13px 15px}.rd{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink);flex:none;display:grid;place-items:center}.hb.sel .rd:after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ink)}
 .fnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--rule)}
 .fnav button{appearance:none;border:0;border-top:3px solid transparent;background:none;font:inherit;font-size:12px;color:var(--text2);padding:8px 4px 10px;cursor:pointer;position:relative;min-height:56px}.fnav button i{display:block;font-style:normal;font-size:19px;line-height:1.2}
 .fnav button.on{color:var(--ink);font-weight:700;border-top-color:var(--red,#c8102e)}.fnav .nb{position:absolute;top:5px;left:calc(50% + 9px);background:var(--r);color:#fff;font-size:11px;font-weight:700;border-radius:9px;padding:0 6px;line-height:17px}.fnav .pc{display:none}
@@ -306,7 +307,7 @@ function load(force){
 
 function render0(){
   var d=S.data; if(!d)return;
-  if(LOGIN&&!SES){document.body.className='solo formm';document.getElementById('view').innerHTML=vEntrar();var fe=S.focusQ&&document.getElementById(S.focusQ);if(fe)fe.focus();return}
+  if(LOGIN&&!SES){document.body.className='solo formm ingreso';document.getElementById('view').innerHTML=vEntrar();var fe=S.focusQ&&document.getElementById(S.focusQ);if(fe)fe.focus();return}
   if(FORM){document.body.classList.add('formm');document.getElementById('view').innerHTML=fnav()+'<div class="fmain">'+(FT==='home'?vHome():solapas()+({ocp:vOcp,mis:vMis,aut:vAut,tnew:vTrabNuevo,trabs:vTrabs,trab:vTrab,parte:vParte,mas:vMas,cuad:vCuad}[FT]||vForm)())+'</div>';var fq=S.focusQ&&document.getElementById(S.focusQ);if(fq){fq.focus();if(/^iq/.test(S.focusQ))fq.select();else fq.setSelectionRange(fq.value.length,fq.value.length)}return}
   var p=String(d.actualizado).split(' ');
   document.getElementById('stamp').innerHTML='Datos actualizados el <b>'+esc(p[0])+'</b> a las <b>'+esc(p[1]||'')+'</b><br>'+(S.viejo?'Buscando datos nuevos…':'Actualización automática cada 10 minutos')+(SES?'<br>'+(SES.rol==='adm'?'Administración':'Pañol')+' · <a href="#" style="color:inherit" onclick="salir();return false">Salir</a>':'');
@@ -1619,23 +1620,25 @@ function verTrabAdm(nro){var t=trabByNro(nro);if(!t||!SES||SES.rol!=='adm')retur
 function esSup(){return !!(SES&&SES.rol==='sup')}
 function salir(msg){SES=null;sesGuardar();PD.pin='';FORM=FORM0;FT='home';EN.pin='';EN.msg=msg||'';modo();S.focusQ=false;render();window.scrollTo(0,0)}
 function verComo(n){if(!SES||SES.rol!=='adm')return;SES.como=n||'';sesGuardar();sesAplicar();if(n)FT='home';else S.tab='adm';PD.msg=null;S.focusQ=false;render();window.scrollTo(0,0)}
+/* Ingreso: una sola clave. La clave identifica el perfil (administración, pañol o supervisor); el nombre solo se pide si la clave es la compartida de supervisores. */
 function entrar(){
-  if(EN.rol==='sup'&&!EN.nom){EN.msg='Elija su nombre.';S.focusQ=false;return render()}
   if(!EN.pin.trim()){EN.msg='Ingrese la clave.';S.focusQ='enpin';return render()}
+  if(EN.pideNom&&!EN.nom){EN.msg='Seleccione su nombre.';S.focusQ=false;return render()}
   EN.busy=true;EN.msg='';S.focusQ=false;render();PD.pin=EN.pin.trim();
   var fin=function(j){EN.busy=false;var e=j.error;
-    if(!e&&j.rol!=='adm'&&j.rol!==EN.rol)e=j.rol==='sup'?'Esa clave es de supervisores. Elija «Supervisor» y su nombre.':j.rol==='panol'?'Esa clave es de pañol. Elija «Pañol».':'Esa clave no corresponde.';
+    if(e&&/nombre/i.test(e)&&!EN.pideNom){EN.pideNom=true;EN.msg='Seleccione su nombre para completar el ingreso.';PD.pin='';S.focusQ=false;render();return}
+    if(!e&&j.rol==='sup'&&!(j.nom||EN.nom)){EN.pideNom=true;EN.msg='Seleccione su nombre para completar el ingreso.';PD.pin='';S.focusQ=false;render();return}
     if(e){EN.msg=e;PD.pin='';S.focusQ='enpin';render();return}
-    SES={rol:j.rol,nom:j.rol==='sup'?EN.nom:j.nom,pin:PD.pin,como:''};sesGuardar();EN.pin='';sesAplicar();FT='home';if(j.rol==='adm')S.tab='adm';else if(j.rol==='panol'){S.tab='pedidos';PV='mos'}S.focusQ=false;render();window.scrollTo(0,0)};
-  if(window.__DATA__){fin({ok:true,rol:EN.rol,nom:EN.rol==='adm'?'ADMINISTRACION':'PAÑOL'});return}
-  post({accion:'entrar',usr:EN.rol==='sup'?EN.nom:''},fin)}
+    SES={rol:j.rol,nom:j.rol==='sup'?(j.nom||EN.nom):j.nom,pin:PD.pin,como:''};sesGuardar();EN.pin='';EN.pideNom=false;sesAplicar();FT='home';if(j.rol==='adm')S.tab='adm';else if(j.rol==='panol'){S.tab='pedidos';PV='mos'}S.focusQ=false;render();window.scrollTo(0,0)};
+  if(window.__DATA__){var p=EN.pin.trim();fin(p==='9'?{ok:true,rol:'adm',nom:'ADMINISTRACION'}:p==='7'?{ok:true,rol:'panol',nom:'PAÑOL'}:{ok:true,rol:'sup',nom:EN.nom});return}
+  post({accion:'entrar',usr:EN.pideNom?EN.nom:''},fin)}
 function vEntrar(){
-  var R=[['sup','Supervisor','Abrir trabajos, pedir materiales y cargar partes'],['panol','Pañol','Entregas, préstamos y recuentos'],['adm','Administración','Órdenes de servicio, Paljet, usuarios y todo lo demás']];
-  return '<div class="ent"><h2>Entrar</h2><div class="u">Se pide una sola vez en este dispositivo.</div><div class="entr" role="radiogroup" aria-label="Tipo de usuario">'+R.map(function(r){return '<button type="button" role="radio" aria-checked="'+(EN.rol===r[0])+'" class="hb'+(EN.rol===r[0]?' sel':'')+'" onclick="EN.rol=\''+r[0]+'\';EN.msg=\'\';S.focusQ=\'enpin\';render()"><span class="ht"><b>'+r[1]+'</b><small>'+r[2]+'</small></span><span class="rd" aria-hidden="true"></span></button>'}).join('')+'</div>'+
-    '<form class="panel f1" onsubmit="entrar();return false">'+(EN.msg?'<div class="alert" style="margin:0 0 12px">'+esc(EN.msg)+'</div>':'')+
-    (EN.rol==='sup'?'<label style="margin-top:0">Su nombre<select onchange="EN.nom=this.value"><option value="">Elija su nombre</option>'+supervisores().map(function(x){return '<option'+(x===EN.nom?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>':'')+
-    '<label'+(EN.rol==='sup'?'':' style="margin-top:0"')+'>'+(EN.rol==='sup'?'Su clave':EN.rol==='adm'?'Clave de administración':'Clave de pañol')+'<input id="enpin" type="password" inputmode="numeric" autocomplete="off" value="'+esc(EN.pin)+'" oninput="EN.pin=this.value"></label>'+
-    '<button class="btn big" '+(EN.busy?'disabled':'')+'>'+(EN.busy?'Entrando…':'Entrar')+'</button></form></div>'}
+  return '<form class="ent panel f1" onsubmit="entrar();return false"><div class="enth"><img class="entlogo" src="logo.png" alt="MCQ" width="48" height="48"><div><h2>'+(FORM0?'Trabajos y pedidos':'Stock e insumos')+'</h2><div class="u">Ingreso al sistema</div></div></div>'+
+    '<label>Clave de ingreso<input id="enpin" type="password" autocomplete="current-password" value="'+esc(EN.pin)+'" oninput="EN.pin=this.value"></label>'+
+    (EN.pideNom?'<label>Nombre<select onchange="EN.nom=this.value"><option value="">Seleccione</option>'+supervisores().map(function(x){return '<option'+(x===EN.nom?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>':'')+
+    (EN.msg?'<div class="alert" style="margin:0">'+esc(EN.msg)+'</div>':'')+
+    '<button class="btn big" style="margin-top:0" '+(EN.busy?'disabled':'')+'>'+(EN.busy?'Ingresando…':'Ingresar')+'</button>'+
+    '<div class="u" style="text-align:center">La clave se solicita una sola vez en este dispositivo.</div></form>'}
 /* ---- datos de partes ---- */
 function partes(){return (S.raw&&S.raw.par)||[]}
 function fD(f){var m=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(f||'');return m?new Date(+m[3],+m[2]-1,+m[1]):null}
@@ -2016,7 +2019,7 @@ document.getElementById('refresh').onclick=function(){load(true)};
 load(false);
 setInterval(function(){load(false)},300000);
 /* Versión publicada: si hay una más nueva que la que quedó guardada en el navegador, la página se recarga sola. */
-var BUILD='20261229165908';
+var BUILD='20261229204105';
 function verNueva(){if(BUILD==='dev'||location.protocol==='file:')return;
   var a=document.activeElement;if(PD.busy||document.querySelector('.kov')||(PD.items&&PD.items.length)||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.value))return;
   fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/var BUILD='([^']+)'/.exec(t);if(!m||m[1]==='dev'||m[1]===BUILD)return;
